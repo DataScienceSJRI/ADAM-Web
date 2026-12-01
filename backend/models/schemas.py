@@ -153,7 +153,7 @@ class OnDemandReplacementRequest(BaseModel):
     date: str
     meal_slot: MealSlot
     recipe_codes: List[str]
-    original_recipe_codes: Optional[List[str]] = None  # recipes being replaced; if omitted, replaces the whole slot
+    original_recipe_codes: Optional[List[str]] = None  # only these recipes are replaced; omitted/empty adds dishes
 
     model_config = {"json_schema_extra": {"example": {"date": "2026-05-22", "meal_slot": "breakfast", "recipe_codes": ["A001745"], "original_recipe_codes": ["A002798"]}}}
 
@@ -180,7 +180,7 @@ class OutsideFoodSwapRequest(BaseModel):
     # weekly limit -- use this instead of recipe_code/quantity for multi-dish meals.
     recipe_codes: Optional[List[str]] = None
     quantities: Optional[List[float]] = None
-    original_recipe_codes: Optional[List[str]] = None  # recipes being replaced; if omitted, replaces the whole slot
+    original_recipe_codes: Optional[List[str]] = None  # optional partial replacement; otherwise replace planned dishes, retaining outside dishes
 
     model_config = {"json_schema_extra": {"example": {"date": "2026-05-22", "meal_slot": "lunch", "recipe_codes": ["A001745", "A001746"], "quantities": [1.0, 1.0]}}}
 
