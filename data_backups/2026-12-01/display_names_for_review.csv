@@ -1,0 +1,43 @@
+Table,Recipe_Code,Current display name (kept),Old Recipe name,New Recipe name
+Recipe_order,A000355,Sweet and Sour Pumpkin Subzi,Pumpkin subzi,Pumpkin subzi with kaddu
+Recipe_order,A000751,Mixed Dal Dosa / Adai Dosa,Mixed dal dosa,Mixed dal dosa with rice
+Recipe_order,A000839,Mushroom Sabzi,Mushroom subzi,Mushroom subzi with shallot
+Recipe_order,A001066,Cluster Beans Sabzi,Cluster beans subzi,Cluster beans subzi with gawar phali
+Recipe_order,A001160,Ivy gourd Subzi / Kovakkai subzi,Ivy gourd subzi,Ivy gourd subzi with tindora
+Recipe_order,A001177,Mix Dal palak curry,Palak dal,Palak dal (variant 1)
+Recipe_order,A001260,Ginger Rajma masala,Rajma masala,Rajma masala (variant 1)
+Recipe_order,A001388,Dal Sambar,Sambhar,Sambhar with arhar dal
+Recipe_order,A002118,Mixveg Sambar,Mix veg sambar,Mix veg sambar with kaddu
+Recipe_order,A002405,Broken Wheat And Green Moong Khichdi,Broken wheat khichdi,Broken wheat khichdi with green moong dal
+Recipe_order,A002652,"Boiled Bengal Gram With Carrots, Cucumber & Tomatoes",Bengal gram salad,Bengal gram salad with carrots
+Recipe_order,A003499,Bitter gourd Subzi / karela Subzi,Bitter gourd subzi,Bitter gourd subzi with karela
+Recipe_order,A003988,Raw Banana Sabzi,Raw banana subzi,Raw banana subzi (variant 2)
+Recipe_order,A004222,Cluster Beans Sabzi,Cluster beans subzi,Cluster beans subzi (variant 3)
+Recipe_order,A004280,Cluster Beans Sabzi,Cluster beans subzi,Cluster beans subzi with coconut
+Recipe_order,A005826,Pepper Cauliflower Subzi,Cauliflower subzi,Cauliflower subzi with black urad dal
+Recipe_order,A006805,Sprouted green gram and broad beans subzi,Green gram subzi,Green gram subzi with white broad beans
+Recipe_order,B000052,kadalekai,Peanuts,Peanuts with groundnut
+Recipe_order,B000055,Egg,Boiled egg,Boiled egg (variant 1)
+Recipe_order,B000064,"Apple, big",Apple,Apple (variant 2)
+Recipe_order,B000066,"Apple, small",Apple,Apple (variant 3)
+Recipe_order,B000087,"Guava, white flesh",Guava,Guava (variant 1)
+Recipe_order,B000088,"Guava, pink flesh",Guava,Guava (variant 2)
+Recipe_order,USDA000007,"Milk, reduced fat (2%)",Low fat milk,Low fat milk (variant 1)
+Recipe_order,USDA000008,"Milk, low fat (1%)",Low fat milk,Low fat milk (variant 2)
+Recipe_order,USDA000015,"Buttermilk, whole",Buttermilk,Buttermilk (variant 2)
+Recipe_order,USDA000064,"Yogurt, whole milk, plain",Yoghurt,Yoghurt with yogurt
+Recipe_order,USDA000077,"Yogurt, whole milk, fruit",Yoghurt,Yoghurt with jams and preserves
+Recipe_order,USDA000080,"Yogurt, low fat milk, fruit",Yoghurt,Yogurt
+Recipe_order,USDA002663,Lamb or mutton with gravy,Mutton curry,Mutton curry with gravy
+Recipe_order,USDA005430,Chicken and vegetable thick soup,Chicken veg soup,Chicken veg soup with milk
+Recipe_order,USDA007174,Home made chicken veg soup,Chicken veg soup,Chicken veg soup with potatoes
+Recipe_order,USDA007349,"Egg, whole, boiled or poached",Boiled egg,Boiled egg (variant 2)
+Recipe_order,USDA007350,"Egg, whole, fried, NS as to fat",Fried egg,Fried egg (variant 2)
+Recipe_order,USDA007880,Egg salad Wheat bread sandwich,Wheat bread egg sandwich,Wheat bread egg sandwich (variant 1)
+Recipe_order,USDA008353,"Sambar, vegetable stew",Sambhar,Sambhar with lentils
+Recipe_order,USDA008366,Lentil curry,Dal,Dal with vegetables
+Recipe_order,USDA008584,"Mixed nuts, with peanuts, unsalted",Mixed nuts,Mixed nuts with peanuts
+Recipe_order,USDA016256,"Carrots, raw, salad",Carrot slices,Carrot slices with raisins
+Recipe_order,USDA016261,Raw carrots,Carrot slices,Carrot slices with apples
+Recipe_order,USDA018312,"Coffee, brewed",Black coffee,Black coffee with beverages
+Recipe_order,USDA018317,"Coffee, espresso",Black coffee,Black coffee (variant 2)

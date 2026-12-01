@@ -1,0 +1,677 @@
+Recipe_Code,Recipe_Name,Recipe_Category,Common recipes,SubCategory,MainCategoryCode,MainCategory,ADAM_Recipes
+A000002,Tomato Bath,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A000005,Ginger Chutney,B1D,1,"Sweet, spicy, tangy chutneys",B1,Includes all the chutneys,1
+A000007,Ash gourd coconut curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000013,Tamarind Rasam,F2C,1,Rasam,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000045,Methi Jowar Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A000046,cabbage carrot subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000048,Tomato Chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A000063,Egg Curry,D1D,1,Egg based curry,D1,Includes all the curries with gravy,1
+A000113,Cabbage Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000117,Paneer capsicum Sandwich,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+A000120,Bottle Gourd curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000125,Moong Dal Kosambari,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A000138,Dal curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000147,Cauliflower peas subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000149,Veg Pulav,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A000196,Bhendi Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000202,Tomato curry leaf chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A000209,Bajra masala Chapathi,C1A,1,Chapati/ Phulka/ Plain rotis/Naan,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A000225,Mixed dal kichidi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A000255,Spinach Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000264,Mix veg Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000286,Drumstick Leaves Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000287,Methi masala Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A000315,Kabuli Chana Sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A000322,Ladies Finger subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000327,Moong Dal Curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A000330,Moong palak Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000340,Mashed Greens subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000342,Dry Coconut Coriander Chutney,B1A,1,Coconut based chutney,B1,Includes all the chutneys,1
+A000355,Pumpkin Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000368,Chana Dal Chutney,B1B,1,Pulse based chutney,B1,Includes all the chutneys,1
+A000389,Moong Dal cucumber Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A000390,Vegetable Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000402,Coconut coriander chutney,B1A,1,Coconut based chutney,B1,Includes all the chutneys,1
+A000403,Bottlegourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000417,Carrot Pulao,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A000427,Palak Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A000429,Ash gourd Sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000431,Spicy Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000445,Rice,E2A,1,Plain rice/stewed rice,E2,"Includes plain rice, quinoa, barley, millet, oatmeal, ragi ball",1
+A000477,Capsicum And Cauliflower Sabzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000490,Ivygourd subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000498,Carrot Raitha,F1A,1,Raita,F1,Includes all the raithas,1
+A000504,Radish Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000508,Cucumber salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A000512,Bhendi Capsicum Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000532,Curd Rice,E3A,1,Curd rice,E3,"Includes curd rice, khichdi",1
+A000540,Rajma Chaat,G2D,1,Chaat,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A000548,Stuffed bitter gourd curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000554,Amaranth curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000573,Mixed millet roti,C1A,1,Chapati/ Phulka/ Plain rotis/Naan,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A000577,Coconut Chutney,B1A,1,Coconut based chutney,B1,Includes all the chutneys,1
+A000612,Ridge gourd subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000614,Green gram Dal curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000626,Onion chapathi,C1A,1,Chapati/ Phulka/ Plain rotis/Naan,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A000627,Gobi subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000647,Snake Gourd Kootu,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A000651,Beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000653,Green gram Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000663,Dry Masala Channa subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000681,Brown rice Tawa pulao,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A000684,Carrot coriander soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A000700,Ladies Finger coconut curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000715,Moong Dal Fry,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000716,Cucumber Rava Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A000717,Chicken curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+A000724,Methi Leaves Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000726,Dal Chutney,B1B,1,Pulse based chutney,B1,Includes all the chutneys,1
+A000751,Mixed Dal Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A000757,Raw Banana Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000761,Mutton Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A000779,Onion Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000783,Drumstic coconut curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000791,Dry Channa masala,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000803,Chana Dal Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A000817,Ladies Finger Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000823,Brinjal curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000830,Spicy Mushroom curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000839,Mushroom Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000865,Garlic Chicken curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+A000870,Raw Papaya Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000875,Lemon coriander Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000896,Mushroom Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000928,Capsicum Paneer Bhurji,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000951,Radish subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A000962,Palak Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000973,Garlic Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A000986,Moth beans curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A000991,Bottle Gourd Kootu,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001026,Green Moong Dal Sabzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001036,Radish Dal Fry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001037,Mangalore cucumber Rasam,F2C,1,Rasam,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001038,Beetroot Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001042,Onion Chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A001043,Dal Chutney Powder,B1E,1,Chutney powder,B1,Includes all the chutneys,1
+A001065,Red gram Sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A001066,Cluster Beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001076,Carrot Capsicum Rice,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A001084,Egg Kurma,D1D,1,Egg based curry,D1,Includes all the curries with gravy,1
+A001091,Sprouted Green Gram Gravy,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A001094,Kabuli chana masala subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001095,Mixed Sprouts Sandwich,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+A001110,Cucumber salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A001124,Masala Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001138,Mangalore cucumber sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001148,Methi channa dal subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001160,Ivy gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001169,Bottle gourd Chana dal Subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001177,Palak Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001191,Amranth Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001214,Mixed dal curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001223,Tomato chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A001225,Ridge gourd Black Chana subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001235,Capsicum Masala Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001243,Bhendi Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001249,Pudina rice,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A001260,Rajma Masala,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A001305,Tinda subzi/Apple gourd subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001316,Jeera Rice,E2A,1,Plain rice/stewed rice,E2,"Includes plain rice, quinoa, barley, millet, oatmeal, ragi ball",1
+A001319,Moong Dal beans Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001326,Mutton curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+A001342,Cauliflower subji,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001346,Phulka,C1A,1,Chapati/ Phulka/ Plain rotis/Naan,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A001349,Red Rice Poha,A1H,1,Poha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001359,Moong dal Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001364,Bottle Gourd curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001368,Scrambled Paneer Sandwich,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+A001388,Sambhar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001405,Snakegourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001413,Pumpkin subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001425,Cluster beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001430,Mushroom Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001448,Dal Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001452,Prawns Coconut Curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A001457,Masoor Dal Curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A001483,Cucumber Neer Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001518,Neer Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001557,Egg curry,D1D,1,Egg based curry,D1,Includes all the curries with gravy,1
+A001562,Coconut Red Chilli chutney,B1A,1,Coconut based chutney,B1,Includes all the chutneys,1
+A001571,Tomato peas Poha,A1H,1,Poha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001574,Paneer Toast,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+A001575,Sprouted Moong Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A001594,Brinjal Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001597,Veg Rava Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001600,Spicy chicken curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+A001604,Palak Jowar Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A001608,Brinjal Onion Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001621,Spring Onion Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001629,Egg Masala gravy,D1D,1,Egg based curry,D1,Includes all the curries with gravy,1
+A001637,Prawns curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A001645,Plain Pumpkin Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001649,Pudina Garlic Chutney,B1D,1,"Sweet, spicy, tangy chutneys",B1,Includes all the chutneys,1
+A001658,Methi greengram Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001661,Paneer Methi Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001662,Mixed Dal curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A001672,Vegetable Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001679,Methi Masoor Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001685,Cowpea curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A001707,Carrot Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A001712,palak paneer paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001727,Onion Tomato chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A001745,Bottlegourd paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001749,Carrot capsicum Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001750,Mushroom masala curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001753,Masala Jowar Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A001754,Green Gram Sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A001756,Vegetable Poha,A1H,1,Poha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001778,Phulka,C1A,1,Chapati/ Phulka/ Plain rotis/Naan,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A001797,Carrot capsicum subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A001831,Curry Leaves Chutney Powder,B1E,1,Chutney powder,B1,Includes all the chutneys,1
+A001836,Ivy Gourd curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001838,Chana Dal Chutney,B1B,1,Pulse based chutney,B1,Includes all the chutneys,1
+A001866,Chole Masala,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A001908,Masala Poha,A1H,1,Poha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001939,Ridge Gourd Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A001948,Cauliflower and peas curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A001952,Methi moong dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001959,Amaranth Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A001967,Masoor Dal Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A001977,Peanut chutney,B1B,1,Pulse based chutney,B1,Includes all the chutneys,1
+A001987,Toor Dal Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A001996,Methi & Soya Chunks Sabzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002001,Masala bath,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A002009,Tomato soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A002011,Cabbage Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002038,Garlic Toor dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002060,Methi Matar Pulao,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A002065,Moong Dal onion partha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002078,Cucumber Raita,F1A,1,Raita,F1,Includes all the raithas,1
+A002086,Radish Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002090,Puliyogare,E1A,1,Seasoned rice (lemon rice/ puliogare/jeera rice),E1,Includes all the variety rice,1
+A002098,Tinda subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002103,Moong palak dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002118,Mix veg Sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002142,Botter gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002144,Mushroom Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A002148,Mix veg Pulav,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A002150,Mixed vegetables Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A002164,Radish Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002197,Ragi Onion Uttappam,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002242,Roasted bengal gram chutney,B1B,1,Pulse based chutney,B1,Includes all the chutneys,1
+A002296,Mixed Vegetable Dal subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002304,coconut onion chutney,B1A,1,Coconut based chutney,B1,Includes all the chutneys,1
+A002306,Pumpkin Dal With Garlic Tadka,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002388,Rava Urad dal Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002395,Onion Rava Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002405,Broken Wheat Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A002420,Chickpea Masala,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A002426,Cucumber Kosambri,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A002430,Cluster beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002445,Chilli paneer subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002488,Rajma palak Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002499,Drumstick Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002511,Pomfret Fish Fry,D2F,1,Sea food based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002530,Raw Banana Peas Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002568,Brinjal dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002576,Beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002578,Moong Sprouts Curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A002608,Red Chilli peanut Chutney,B1D,1,"Sweet, spicy, tangy chutneys",B1,Includes all the chutneys,1
+A002613,Ragi Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002645,Methi Palak Curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A002650,Ladies Finger Gojju,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002652,Bengal gram salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A002674,Carrot Methi Jowar Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A002682,Wheat Lachha paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002704,Mixed Vegetable sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002727,Pudina Raitha,F1A,1,Raita,F1,Includes all the raithas,1
+A002728,Pointed gourd curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A002761,Cabbage capsicum subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002765,Dal Curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A002778,Steamed Cauliflower Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002789,Palak Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002795,Mutton curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+A002798,Bajra and Dal dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002808,Green Gram subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002810,Cucumber Tomato Corn Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A002817,Mixed Dal Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002835,Peanut Chutney,B1B,1,Pulse based chutney,B1,Includes all the chutneys,1
+A002841,Masala Roasted Chicken,D2E,1,Meat based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002844,Masala brinjal curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A002864,Mushroom Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A002871,Dry Coconut Chutney powder,B1E,1,Chutney powder,B1,Includes all the chutneys,1
+A002885,Bitter Gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A002892,Pearl Millet Peas Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A002918,Prawn curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A002953,Ragi Appam,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002954,Cauliflower curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A002955,Paneer besan Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A002966,Kabuli chana Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A002970,Garlic Palak Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A002972,Coconut Chutney,B1A,1,Coconut based chutney,B1,Includes all the chutneys,1
+A002986,Black Channa Curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A003003,Carrot Methi Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003039,Jowar masala roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A003051,Green moong dal soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A003061,Dal Fry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A003104,Chana masala,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A003110,Raw Papaya subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003127,Bengal gram sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A003140,Dal and peas curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A003148,Masala moong Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A003154,Pepper Chicken,D2E,1,Meat based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003201,Palak Channa curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A003208,Amaranth moong Sprouts Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003211,Mixed flour dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A003224,Mixed Vegetable curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A003228,Vangi bath,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A003255,Lemon Vermicelli,A1D,1,Vermicilli upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A003257,Methi Thalipeeth,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A003258,Grilled spicy chicken,D2E,1,Meat based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003260,Toor dal Kichidi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A003263,Tomato Onion Chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A003302,Amaranth leaves Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003304,Sprouted Moong and Methi dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A003334,Soya Spinach Curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A003340,Masala Stuffed Ivy Gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003350,Tomato Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A003355,ladies Finger Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003372,Oats pesarattu,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A003374,Tomato Carrot Onion Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A003375,Toor Dal curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A003397,Bottlegourd curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A003404,Mix Veg Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A003408,Dal Palak,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A003427,Onion tomato Peas curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A003433,Spicy Peas Masala,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003434,Ivy Gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003458,Cauliflower subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003459,Pudina Chutney / Mint Chutney,B1D,1,"Sweet, spicy, tangy chutneys",B1,Includes all the chutneys,1
+A003475,Sprouted Horse gram Sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A003482,Prawn Curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A003486,Onion mushroom Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003499,Bitter gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003506,Vegetable Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A003543,Prawn masala,D2F,1,Sea food based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003560,Drumstick Leaves Ragi Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A003561,Peas Paneer subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003581,Pumpkin Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003583,Raw Banana Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003650,Bottle Gourd Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A003703,Beans subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003711,Green Peas curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A003716,Cabbage Kootu,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A003722,Onion rava Bhakri,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A003734,Moong Dal Idli with Coconut chutney Powder,A1B,1,Idli/Rava Idli,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A003754,Jowar onion Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A003760,Green Peas Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A003789,Mixed Vegetable Sabzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003823,Lemon Semiya,A1D,1,Vermicilli upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A003881,Bajra peas Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A003886,Tamarind Rasam,F2C,1,Rasam,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A003905,Masoor Dal masala,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A003922,Sprouted Green Gram Sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A003960,Egg Bhurji,D2D,1,Egg based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A003970,Turmeric Milk,H5D,1,Turmeric milk/Immunity booster/Electral/Cough drops,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+A003987,Jowar Roti with groundnut chutney,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A003988,Raw Banana Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004007,Beetroot Carrot & Cucumber Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A004017,Masoor dal curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A004060,Beetroot Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004062,Rajma masala,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A004086,Bengal Gram Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A004114,Prawn curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A004116,Finger millet upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A004133,Bhindi subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004156,Mix vegetable kichidi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A004172,Mushroom subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004190,Toor Dal curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A004191,Rajma Pulao,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A004208,Paneer curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A004213,Carrot Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004222,Cluster Beans SUbzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004223,Veg Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A004227,Pumpkin Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004230,Sprouted Moong and Pomegranate Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A004239,Raw Banana Pepper Kootu,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A004244,Palak / Spinach Bengal Gram subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004253,Capsicum masala subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004280,Cluster Beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004285,Cabbage Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004304,Paneer tomato curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A004335,Chapathi,C1A,1,Chapati/ Phulka/ Plain rotis/Naan,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A004362,Poha with sprouts,A1H,1,Poha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A004376,Garlic Peanut Chutney powder,B1E,1,Chutney powder,B1,Includes all the chutneys,1
+A004415,Bottle gourd tomato Sabzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004419,Butter Milk,H1A,1,Buttermilk,H1,"Includes buttermilk, curd, papad, fried garlic",1
+A004431,Dal rice,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A004459,ladies Finger masala Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004474,Fried Egg,I1F,1,Egg and omlettes,I1,"Western food includes pizza, pasta, mixed meat/poultry/fish dishes/Pancakes/waffles/burger/egg and omlettes/bagel",1
+A004482,Capsicum Masala Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A004490,Cabbage beans Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004518,Garlic Tomato Uttapam,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A004525,Pumpkin Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A004526,Onion tomato dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A004534,Rice and Dal Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A004557,Drumstick Sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A004644,Cabbage tomato Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004659,Ragi Vegetable Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A004673,Pongal,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A004688,Bitter Gourd Masala Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A004730,ladies Finger Gojju,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004731,Mixed Vegetable curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A004762,Oats Khara Pongal,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A004764,Green Chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A004804,Toor Dal Chutney,B1B,1,Pulse based chutney,B1,Includes all the chutneys,1
+A004807,Egg Curry,D1D,1,Egg based curry,D1,Includes all the curries with gravy,1
+A004848,Raw Papaya Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A004880,Cucumber salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A004912,Radish Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004934,Radish Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A004939,Dal rasam,F2C,1,Rasam,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A004949,Rice with Dal,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A004950,Onion Tomato Pulao,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A004990,Beans ToorDal Subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A004994,Black Chana Sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A004995,Chana Methi Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005003,Kala Chana Chaat,G2D,1,Chaat,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A005018,Mix Vegetable Curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A005036,Wheat Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A005061,Drumstick dal Curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005063,Spicy Tomato chutney,B1C,1,Vegetable based chutney,B1,Includes all the chutneys,1
+A005092,Cabbage Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005107,Carrot Moong Sprouts Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A005189,Egg Curry,D1D,1,Egg based curry,D1,Includes all the curries with gravy,1
+A005213,Ash Gourd Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A005214,Beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005239,Pumpkin Sabzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005247,Moong Dal masala curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A005254,Cucumber carrot raitha,F1A,1,Raita,F1,Includes all the raithas,1
+A005257,Cow Peas Curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A005260,Cabbage & Peas Sabzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005310,Pudina veg Pulao,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+A005334,Cauliflower peas curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A005355,Multigrain Roti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A005373,kasturi Methi Paneer subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005383,Cluster Beans Sabzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005404,Rice puttu upma with Scrambled eggs,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A005406,Sprouted Green Gram Tadka,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A005409,Mixed Millet Thalipeeth,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+A005411,Spicy Paneer curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A005416,Sprouted HorseGram sundal,G2B,1,Sundal,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A005461,Palak Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005463,Masoor dal curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A005477,Soya Peas Bhurji,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005505,Tomato rasam,F2C,1,Rasam,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005526,Tomato Rasam,F2C,1,Rasam,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005528,Tomato Rasam,F2C,1,Rasam,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005549,Fish Curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A005558,Cabbage Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005572,Prawn curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A005585,Amaranth leaves Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005590,Mangalore Cucumber curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A005592,Bajra Uttapa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A005608,Palak Moth Bean Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+A005612,Brinjal Dal Curry,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005615,Drumstick Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A005624,Bottle Gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005651,Mix Vegetable Sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005668,Cucumber Pomegranate salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A005669,Watermelon basil tea,H5D,1,Turmeric milk/Immunity booster/Electral/Cough drops,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+A005674,Mashed bottle gourd subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005686,Carrot Capsicum Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005747,Jowar Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A005778,Prawn Masala,D2F,1,Sea food based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005801,Ridge Gourd Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A005826,Cauliflower Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005844,Ragi Vermicelli Upma,A1D,1,Vermicilli upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A005848,Fish curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+A005867,Green gram Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A005870,Green gram Beans subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005875,Culiflower peas subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005877,Onion Bhindi subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005890,Ivy Gourd Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A005935,Vermicelli Biriyani,A1D,1,Vermicilli upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A005946,Mixed Veg Gravy,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A005949,Onion Cucumber Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A005953,Pudina Vermicelli Upma,A1D,1,Vermicilli upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A005985,Chana Dal Sabzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A005997,Spicy Chicken Curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+A006013,Brinjal Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A006046,Amaranth Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A006076,Cabbage Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006086,Cabbage and potato subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006091,Ivy Gourd Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006118,Curry Leaf Chicken,D2E,1,Meat based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006123,Soya Chunks and Green Peas Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006158,Egg masala Curry,D1D,1,Egg based curry,D1,Includes all the curries with gravy,1
+A006162,Carrot beans poriyal,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006166,Pointed gourd masala subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006175,Cabbage Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006183,Mix veg Sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A006222,Cucumber carrot salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A006234,Mixed Vegetable Curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A006262,Tomato Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A006300,Soya Methi Palak Sabzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006307,Paneer curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A006311,Spinach curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A006320,Bengal Gram chutney powder,B1E,1,Chutney powder,B1,Includes all the chutneys,1
+A006321,Ladies finger Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006325,Sprouted Green gram salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A006356,Mix Vegetable subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006362,Bhendi tomato subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006418,Mixveg Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006479,Bittergourd subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006481,Ladies finger Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006518,Spinach Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A006535,Semiya Upma,A1D,1,Vermicilli upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+A006567,Onion tomato peas curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A006581,Drumstick and Spinach Curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+A006606,Raw Banana Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006638,Mushroom and Peas Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A006651,Onion Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006679,Beans Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006683,Snake Gourd Curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A006692,Cluster beans subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006730,Cauliflower Moong Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A006746,Small onion curry,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+A006759,Palak and dal Subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006787,Chickpea Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+A006801,Cow pea Curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A006805,Green gram subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006814,Dal peas curry,D1C,1,Pulse based curry,D1,Includes all the curries with gravy,1
+A006820,Ridge gourd Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+A006823,Dal dry subzi,D2C,1,Pulse based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006855,Beans carrot subzi,D2B,1,Mixed vegetable stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+A006872,Curd,H1B,1,Curd,H1,"Includes buttermilk, curd, papad, fried garlic",1
+A006873,Buttermilk,H1A,1,Buttermilk,H1,"Includes buttermilk, curd, papad, fried garlic",1
+A006876,Milk,H5C,1,Plain milk,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+A006877,Coffee,H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+A006879,Coffee (Sugarless),H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+A006880,Tea (Sugarless),H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+B000001,Bisi bele bath,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+B000004,Ragi Ball,E2G,1,Ragi ball,E2,"Includes plain rice, quinoa, barley, millet, oatmeal, ragi ball",1
+B000005,Black Coffee,H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+B000006,Lemon Tea,H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+B000007,Rava Idli,A1B,1,Idli/Rava Idli,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+B000022,Ragi Porridge,L1B,1,Porridge/Cooked breakfast cereals,L1,Includes ready-to-eat cereals/porridge,1
+B000027,Sweet corn,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000028,Bengal gram sprouts,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000029,Green sprouts,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000031,Cucumber Slices,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000035,Apple,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000039,Grapes,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000043,Orange,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000044,Papaya,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000047,Carrot slices,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000050,Badam,G2P,1,Dried fruits,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000051,Kaju,G2P,1,Dried fruits,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000052,Peanuts,G2P,1,Dried fruits,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000053,Pistachio nuts,G2P,1,Dried fruits,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000054,Walnuts,G2P,1,Dried fruits,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000055,Boiled Egg,G2T,1,Egg,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000063,Black coffee (sugar),H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+B000064,Apple,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",0
+B000065,"Apple, green",G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",0
+B000066,Apple,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",0
+B000067,"Apple, small, kashmir",G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",0
+B000087,Guava,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000088,Guava,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000106,Pineapple,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+B000108,Pomegranate,G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+R000002,Vegetable Kichidi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+R000011,Vangi bath,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+R000014,Onion chitranna,E1A,1,Seasoned rice (lemon rice/ puliogare/jeera rice),E1,Includes all the variety rice,1
+R000017,Egg Biryani,E1C,1,Egg based rice,E1,Includes all the variety rice,1
+R000019,Palak Pulav,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+R000020,Rice rava Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000021,Fenugreek dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000023,Ragi Rotti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+R000029,Field Beans Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000032,Veg Saagu,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+R000039,Veg Kurma,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+R000040,Palak Paneer,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+R000042,Mix greens sambar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+R000097,Radish Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000098,Palak Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000101,Gobi Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000102,Paneer paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000103,Mix Veg Paratha,A1C,1,Paratha,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000105,Rava Rotti,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+R000125,Chow chow Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+R000126,Knol Kohl Subzi,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+R000137,Tomato soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+R000138,Palak Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+R000140,Mix Veg Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+R000141,Chicken Soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+R000143,Bengal Gram cucumber Salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+R000144,Paddu,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000145,Masala Paddu,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000146,Rava Paddu,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000148,Broken wheat Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+R000150,GreenGram Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000154,Mango lassi,H5F,1,Yogurt,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+R000162,Ragi idly,A1B,1,Idli/Rava Idli,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000163,Millet Bisi Bele Bath,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+R000164,Millet Pongal/Kichidi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+R000165,Paneer Biriyani,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+R000166,Millet lemon bath,E1A,1,Seasoned rice (lemon rice/ puliogare/jeera rice),E1,Includes all the variety rice,1
+R000168,Dhokla,G1E,1,snacks/ appetizers,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+R000170,Basmati Rice,E2A,1,Plain rice/stewed rice,E2,"Includes plain rice, quinoa, barley, millet, oatmeal, ragi ball",1
+R000171,Oats Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000172,Quinoa Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000173,Boiled Sweet Potato,D2A,1,Single Vegetable based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+R000175,Thepla,C1B,1,Masala roti/Injera,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+R000176,Foxtail Millet Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+R000177,Veg Sandwich,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+R000180,Shahi Paneer,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+USDA000006,Whole milk,H5C,1,Plain milk,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA000007,Low fat Milk,H5C,1,Plain milk,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA000008,Low fat Milk,H5C,1,Plain milk,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA000009,Skimmed Milk,H5C,1,Plain milk,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA000014,Buttermilk,H1A,1,Buttermilk,H1,"Includes buttermilk, curd, papad, fried garlic",1
+USDA000015,Buttermilk,H1A,1,Buttermilk,H1,"Includes buttermilk, curd, papad, fried garlic",1
+USDA000064,Yoghurt,H1B,1,Curd,H1,"Includes buttermilk, curd, papad, fried garlic",1
+USDA000066,Low fat Yoghurt,H1B,1,Curd,H1,"Includes buttermilk, curd, papad, fried garlic",1
+USDA000072,Greek Yoghurt,H1B,1,Curd,H1,"Includes buttermilk, curd, papad, fried garlic",1
+USDA000791,Paneer salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA001685,Grilled chicken,D2E,1,Meat based stir fries or dry sabzi,D2,Includes all the stir fries or dry sabzi,1
+USDA002502,Beef curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+USDA002507,Rice with beef curry,E1D,1,Meat based rice,E1,Includes all the variety rice,1
+USDA002589,pork curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+USDA002663,Mutton Curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+USDA002798,Chicken curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+USDA002803,Chicken curry with rice,E1D,1,Meat based rice,E1,Includes all the variety rice,1
+USDA002918,Fish curry,D1F,1,Sea food based curry,D1,Includes all the curries with gravy,1
+USDA002924,Fish curry with rice,E1E,1,Fish based rice,E1,Includes all the variety rice,1
+USDA003111,Mutton Biryani,E1D,1,Meat based rice,E1,Includes all the variety rice,1
+USDA003464,Chicken Biryani,E1D,1,Meat based rice,E1,Includes all the variety rice,1
+USDA005430,Chicken veg soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA005528,Chiken Salad with Egg,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA007133,Clear chicken soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA007171,Chicken Vegetable soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA007174,Chicken veg soup,G2C,1,Soup,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA007332,Chicken curry,D1E,1,Meat based curry,D1,Includes all the curries with gravy,1
+USDA007349,Boiled egg,I1F,1,Egg and omlettes,I1,"Western food includes pizza, pasta, mixed meat/poultry/fish dishes/Pancakes/waffles/burger/egg and omlettes/bagel",1
+USDA007350,Fried egg,I1F,1,Egg and omlettes,I1,"Western food includes pizza, pasta, mixed meat/poultry/fish dishes/Pancakes/waffles/burger/egg and omlettes/bagel",1
+USDA007635,"Egg omelet or scrambled egg, with tomatoes,",I1F,1,Egg and omlettes,I1,"Western food includes pizza, pasta, mixed meat/poultry/fish dishes/Pancakes/waffles/burger/egg and omlettes/bagel",1
+USDA007880,Wheat bread Egg sandwich,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+USDA007898,"Egg white omelet, scrambled, or fried",I1F,1,Egg and omlettes,I1,"Western food includes pizza, pasta, mixed meat/poultry/fish dishes/Pancakes/waffles/burger/egg and omlettes/bagel",1
+USDA007992,Wheat bread Egg sandwich,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+USDA008343,Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+USDA008353,Sambhar,F2B,1,Sambar,F2,"Includes all dal, sambhar, kadhi, rasam",1
+USDA008366,Dal,F2A,1,Dal,F2,"Includes all dal, sambhar, kadhi, rasam",1
+USDA008372,Rice with Dal,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+USDA008539,"Almonds, unsalted",G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA008557,"Cashews, unsalted",G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA008568,"Mixed nuts, NFS",G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA008584,Mixed Nuts,G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA008610,"Peanuts, boiled",G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA008613,"Peanuts, roasted, unsalted",G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA008717,Tender Coconut water,H2E,1,beverages,H2,Includes juices/shakes/soda/alcohol,1
+USDA008750,Flax seeds,G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA008751,Mixed seeds,G2I,1,Nuts and seeds,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA009025,Chapathi,C1A,1,Chapati/ Phulka/ Plain rotis/Naan,C1,"Includes all chapati, roti, thalipeeth, puri, Ragi ball",1
+USDA009180,Ragi dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+USDA009862,"Crisp, apple",G2S,1,Fruit,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",0
+USDA010346,Popcorn,G2J,1,Popcorn,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA010734,Idli,A1B,1,Idli/Rava Idli,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+USDA010737,Plain Dosa,A1A,1,Dosa,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+USDA010932,White Rice,E2A,1,Plain rice/stewed rice,E2,"Includes plain rice, quinoa, barley, millet, oatmeal, ragi ball",1
+USDA010934,Brown Rice,E2A,1,Plain rice/stewed rice,E2,"Includes plain rice, quinoa, barley, millet, oatmeal, ragi ball",1
+USDA013985,Vegetable Biryani,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+USDA014163,Dal Khichdi,E3B,1,Kichdi/ legume rice recipes,E3,"Includes curd rice, khichdi",1
+USDA014654,Upma,A1E,1,Semolina upma,A1,"Includes all idli, dosa, upma, paratha, manglore buns",1
+USDA014684,Vegetable sandwich with egg white,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+USDA014703,Wheat bread veg sandwich,G1C,1,Sandwich/ Masala toast/yeast bread,G1,Includes snacks Tikki/bonda/bajji/sandwich/momos/nachos/tortillas/french fries,1
+USDA014934,"Apple, dried",G2P,1,Dried fruits,G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",0
+USDA016130,Palak Paneer,D1A,1,Single Vegetable based curry,D1,Includes all the curries with gravy,1
+USDA016256,Carrot slices,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA016261,Carrot slices,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA016511,Tomato salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA016516,Tomato cucumber salad,G2A,1,"Salad, sweetcorn, sprouts",G2,"Includes all salads, sundals, soup, chaat, chakli, maggie, cup noodles, nuts, pretzels, chips, popcorn, Salt crackers, sweet corn, sprouts, berries and dried fruits, fruits, egg",1
+USDA017504,Vegetable curry,D1B,1,Mixed vegetable curry,D1,Includes all the curries with gravy,1
+USDA017508,Vegetable curry with rice,E1B,1,"Vegetable based rice (pulao/vegetable rice), bisibelebaath",E1,Includes all the variety rice,1
+USDA018312,Black Coffee,H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018313,"Coffee, brewed, blend of regular and decaffeinated",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018317,Black Coffee,H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018318,"Coffee, espresso, decaffeinated",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018380,"Frozen coffee drink, with whipped cream",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018408,"Frozen coffee drink, decaffeinated, with whipped cream",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018514,"Iced coffee, brewed",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018594,"Coffee, instant, reconstituted",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018596,"Coffee, instant, 50% less caffeine, reconstituted",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018599,"Coffee, brewed, decaffeinated",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018600,"Coffee, instant, decaffeinated, reconstituted",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018657,"Coffee, pre-sweetened with low calorie sweetener",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018660,"Coffee, decaffeinated, pre-sweetened with low calorie sweetener",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018664,"Coffee and chicory, brewed, decaffeinated",H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018706,Coffee substitute,H5E,1,Coffee substitute,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018714,Black Tea,H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018715,"Tea, hot, leaf, black, decaffeinated",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018716,Green tea,H5A,1,Black coffee/Black tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018718,"Tea, hot, leaf, oolong",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018726,"Tea, iced, instant, black, pre-sweetened with low calorie sweetener",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018727,"Tea, iced, instant, black, decaffeinated, pre-sweetened with low calorie sweetener",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018729,"Tea, iced, instant, black, decaffeinated, unsweetened",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018732,"Tea, iced, instant, green, pre-sweetened with sugar",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018733,"Tea, iced, instant, green, pre-sweetened with low calorie sweetener",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018734,"Tea, hot, herbal",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018739,"Tea, hot, chamomile",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018740,"Tea, hot, with milk",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018745,Ginger Tea,H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018759,"Iced tea / lemonade juice drink, light",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018763,"Iced tea / lemonade juice drink, diet",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018768,"Tea, iced, brewed, black, pre-sweetened with low calorie sweetener",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018770,"Tea, iced, brewed, black, unsweetened",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,1
+USDA018773,"Tea, iced, brewed, black, decaffeinated, pre-sweetened with low calorie sweetener",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018775,"Tea, iced, brewed, black, decaffeinated, unsweetened",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018778,"Tea, iced, brewed, green, pre-sweetened with low calorie sweetener",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018780,"Tea, iced, brewed, green, unsweetened",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018783,"Tea, iced, brewed, green, decaffeinated, pre-sweetened with low calorie sweetener",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018786,"Tea, iced, bottled, black",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018788,"Tea, iced, bottled, black, diet",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018791,"Tea, iced, bottled, black, decaffeinated, unsweetened",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018792,"Tea, iced, bottled, green",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
+USDA018793,"Tea, iced, bottled, green, diet",H5B,1,Milk Coffee/Milk Tea,H5,Includes coffee/tea/milk/flavoured milk/Immunity booster/milk substitutes/yoghurt/other milk products,0
