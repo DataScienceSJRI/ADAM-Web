@@ -9,6 +9,8 @@ backend/*_debug.csv
 backend/base_outputs/
 Menu_pref.csv
 
+backend/data_dump/
+
 # Misc
 .DS_Store
 waha-data/

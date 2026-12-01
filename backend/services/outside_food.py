@@ -222,16 +222,16 @@ def swap_to_outside_food(
     existing_onboarding_id = all_slot_rows[0].get("onboarding_id") if all_slot_rows else plan_week.get("onboarding_id")
 
     existing_codes_in_slot = {str(r.get("Food_Name_desc") or "") for r in all_slot_rows if r.get("Food_Name_desc")}
-    outside_codes_in_slot: set[str] = set()
-    if existing_codes_in_slot:
-        outside_rows = (
-            sb.table("cuisine_dishes")
-            .select("recipe_code")
-            .in_("recipe_code", list(existing_codes_in_slot))
-            .execute()
-            .data or []
-        )
-        outside_codes_in_slot = {str(r["recipe_code"]) for r in outside_rows if r.get("recipe_code")}
+    # Check each row's own is_outside_food stamp, not whether its code also
+    # happens to appear in cuisine_dishes -- a code can legitimately be both
+    # a normal LP-planned dish and a listed outside-food option (e.g. a home
+    # dish that's also a valid restaurant-style choice), so catalog
+    # membership alone wrongly excluded such dishes from ever being swapped
+    # out. Same fix as services/replacement.py's equivalent check.
+    outside_codes_in_slot = {
+        str(r.get("Food_Name_desc") or "") for r in all_slot_rows
+        if r.get("is_outside_food") and r.get("Food_Name_desc")
+    }
 
     replaced_set = set(original_recipe_codes) if original_recipe_codes else (
         existing_codes_in_slot - outside_codes_in_slot
