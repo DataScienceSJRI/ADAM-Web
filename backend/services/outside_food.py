@@ -28,21 +28,27 @@ def _current_plan_week(user_id: str) -> dict | None:
     return plans[0] if plans else None
 
 
-def _week_outside_count(sb, user_id: str, week_start_date: str) -> int:
-    """Count MEALS swapped this week, not individual dishes -- a meal with
-    several dishes (e.g. naan + paneer curry) shares one swap_group_id and
-    counts once. Legacy rows written before swap_group_id existed have no
-    group id, so each counts on its own (matches the one-dish-per-call
-    behaviour they were actually logged under)."""
-    rows = (
+def _week_outside_meals(sb, user_id: str, week_start_date: str) -> set[tuple[str, str]]:
+    """Count a dated meal slot once, including additions in later requests."""
+    from core.supabase import fetch_all_rows
+
+    rows = fetch_all_rows(lambda: (
         sb.table("OutsideFoodLog")
-        .select("id, swap_group_id")
+        .select("id, meal_date, meal_slot, swap_group_id")
         .eq("user_id", user_id)
         .eq("week_start_date", week_start_date)
-        .execute()
-        .data
-    ) or []
-    return len({r.get("swap_group_id") or f"row:{r['id']}" for r in rows})
+        .order("id")
+    ))
+    return {
+        (str(r["meal_date"]), str(r["meal_slot"]).strip().lower())
+        if r.get("meal_date") and r.get("meal_slot")
+        else ("legacy", str(r.get("swap_group_id") or f"row:{r['id']}"))
+        for r in rows
+    }
+
+
+def _week_outside_count(sb, user_id: str, week_start_date: str) -> int:
+    return len(_week_outside_meals(sb, user_id, week_start_date))
 
 
 def list_cuisine_types() -> list[str]:
@@ -102,11 +108,8 @@ def swap_to_outside_food(
     original_recipe_codes: list[str] | None = None,
 ) -> OutsideFoodSwapResponse:
     """
-    Swap a plan slot to an outside-food meal. recipe_codes/quantities list
-    EVERY dish eaten as part of this one meal (e.g. naan + paneer curry) --
-    they're written and GL/energy-summed individually, but all count as a
-    SINGLE change against the participant's weekly limit, since the person
-    only ate one meal out.
+    Replace planned dishes while retaining outside dishes already in the slot.
+    All requests for the same date/meal_slot share one weekly allowance.
     """
     sb = get_supabase()
     if not recipe_codes or len(recipe_codes) != len(quantities):
@@ -138,8 +141,10 @@ def swap_to_outside_food(
     if not week_start_date or not (week_start_date <= meal_date <= week_end_date):
         return OutsideFoodSwapResponse(possible=False, reason="not_current_week", week_count=0)
 
-    week_count_so_far = _week_outside_count(sb, user_id, week_start_date)
-    if week_count_so_far >= WEEKLY_LIMIT:
+    outside_meals = _week_outside_meals(sb, user_id, week_start_date)
+    week_count_so_far = len(outside_meals)
+    already_counted = (meal_date, meal_slot.value) in outside_meals
+    if not already_counted and week_count_so_far >= WEEKLY_LIMIT:
         logger.info("Outside-food swap blocked for user_id=%s: already at %d/%d this week", user_id, week_count_so_far, WEEKLY_LIMIT)
         try:
             from services.notify import notify
@@ -225,17 +230,17 @@ def swap_to_outside_food(
     outside_codes_in_slot: set[str] = set()
     if existing_codes_in_slot:
         outside_rows = (
-            sb.table("cuisine_dishes")
-            .select("recipe_code")
-            .in_("recipe_code", list(existing_codes_in_slot))
-            .execute()
-            .data or []
+            sb.table("cuisine_dishes").select("recipe_code")
+            .in_("recipe_code", list(existing_codes_in_slot)).execute().data or []
         )
         outside_codes_in_slot = {str(r["recipe_code"]) for r in outside_rows if r.get("recipe_code")}
-
     replaced_set = set(original_recipe_codes) if original_recipe_codes else (
         existing_codes_in_slot - outside_codes_in_slot
     )
+    if not replaced_set.issubset(existing_codes_in_slot):
+        return OutsideFoodSwapResponse(
+            possible=False, reason="original_recipe_not_found", week_count=week_count_so_far
+        )
 
     try:
         pkeys_to_delete = [
@@ -323,10 +328,8 @@ def swap_to_outside_food(
     except Exception:
         logger.exception("Could not update FinalSummary for outside-food swap, user_id=%s", user_id)
 
-    # One swap_group_id shared by every dish in this meal -- _week_outside_count
-    # counts distinct group ids, so a multi-dish meal (naan + paneer curry)
-    # still only costs ONE of the weekly swaps, not one per dish.
-    new_week_count = week_count_so_far + 1
+    # Keep per-request audit groups, but charge the dated meal slot only once.
+    new_week_count = week_count_so_far + (0 if already_counted else 1)
     swap_group_id = str(uuid.uuid4())
     try:
         sb.table("OutsideFoodLog").insert([

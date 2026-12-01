@@ -34,7 +34,12 @@ def get_cuisine_types(_user_id: str = Depends(get_current_user)):
 def swap(body: OutsideFoodSwapRequest, user_id: str = Depends(get_current_user)):
     """Swap a plan slot to an outside-food meal -- one or more dishes (e.g.
     naan + paneer curry) all count as a SINGLE change against the weekly
-    limit, since they're eaten as one meal. Pass every dish for the meal via
+    limit, since they're eaten as one meal. Later additions to the same
+    date/meal_slot do not consume another allowance, even at the limit.
+    When original_recipe_codes is omitted/empty, replaces all planned dishes
+    in the slot while retaining outside dishes already added. Explicit codes
+    remain supported for clients requesting a partial replacement.
+    Pass every dish for the meal via
     recipe_codes/quantities; recipe_code/quantity remain for a single-dish
     swap. Hard-capped at 5 per the participant's own current plan week --
     past that, responds 429 with possible=False and
