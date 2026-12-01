@@ -377,3 +377,10 @@ def dislike_recipe(recipe_code: str, user_id: str = Depends(get_current_user)):
     """Dislike a recipe"""
     sb = get_supabase()
     return _set_recipe_reaction(sb, recipe_code, user_id, "U")
+
+
+@router.delete("/{recipe_code}/reaction", response_model=ReactionResponse)
+def clear_recipe_reaction(recipe_code: str, user_id: str = Depends(get_current_user)):
+    sb = get_supabase()
+    sb.table("Recipes_LU").delete().eq("UID", user_id).eq("Recipe_Code", recipe_code).execute()
+    return ReactionResponse(status="ok")
