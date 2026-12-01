@@ -87,7 +87,10 @@ def delete_reaction(
     meal_slot: MealSlot = Query(...),
     user_id: str = Depends(get_current_user),
 ):
-    """Clear the reaction for a specific plan, date and meal slot. Clears Recommendation.Reaction / Combo_Reaction."""
+    """Clear the reaction for a specific plan, date and meal slot. Clears
+    Recommendation.Reaction / Combo_Reaction, and the Recipes_LU mirror for
+    every recipe in the slot (POST /reaction's save_reaction() upserts that
+    same mirror, so clearing needs to undo it the same way)."""
     sb = get_supabase()
     timings = SLOT_TO_TIMINGS[meal_slot]
     resp = (
@@ -101,6 +104,10 @@ def delete_reaction(
     )
     if not resp.data:
         raise HTTPException(status_code=404, detail="No reactions found for that slot")
+
+    slot_codes = {str(r["Food_Name_desc"]) for r in resp.data if r.get("Food_Name_desc")}
+    if slot_codes:
+        sb.table("Recipes_LU").delete().eq("UID", user_id).in_("Recipe_Code", list(slot_codes)).execute()
     return {"status": "deleted"}
 
 
@@ -122,6 +129,30 @@ def log_recipe_reaction(body: RecipeReactionRequest, user_id: str = Depends(get_
         raise HTTPException(status_code=404, detail="No matching recipe found in plan")
     upsert_recipes_lu(user_id, [body.recipe_code], body.reaction)
     logger.info("Recipe reaction saved: user=%s recipe=%s reaction=%s", user_id, body.recipe_code, body.reaction.value)
+    return ReactionResponse(status="ok")
+
+
+@router.delete("/reaction/recipe", tags=["Reactions - Mobile"])
+def clear_recipe_reaction(
+    plan_id: str = Query(...),
+    recipe_code: str = Query(...),
+    date: Optional[str] = Query(None, description="YYYY-MM-DD"),
+    user_id: str = Depends(get_current_user),
+):
+    sb = get_supabase()
+    query = (
+        sb.table("Recommendation")
+        .update({"Reaction": None})
+        .eq("user_id", user_id)
+        .eq("plan_id", plan_id)
+        .eq("Food_Name_desc", recipe_code)
+    )
+    if date:
+        query = query.eq("Date", date)
+    resp = query.execute()
+    if not resp.data:
+        raise HTTPException(status_code=404, detail="No matching recipe found in plan")
+    sb.table("Recipes_LU").delete().eq("UID", user_id).eq("Recipe_Code", recipe_code).execute()
     return ReactionResponse(status="ok")
 
 
