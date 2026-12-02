@@ -187,12 +187,22 @@ def log_recall(
         unplanned_codes = [c for c in codes_to_log if c not in planned_by_code]
         recipe_map: dict = {}
         desc_map: dict = {}
+        low_cal_name_map: dict = {}
         if unplanned_codes:
             recipe_resp = sb.table("Recipe").select("Recipe_Code, Recipe_Name, Energy_ENERC_KJ").in_("Recipe_Code", unplanned_codes).execute()
             recipe_map = {r["Recipe_Code"]: r for r in (recipe_resp.data or [])}
 
             tag_resp = sb.table("RecipeTagging").select("Recipe_Code, Description").in_("Recipe_Code", unplanned_codes).execute()
             desc_map = {t["Recipe_Code"]: t.get("Description") for t in (tag_resp.data or []) if t.get("Recipe_Code")}
+
+            # low_cal_options has its own clean display name (e.g. "Egg") for
+            # codes whose Recipe.Recipe_Name carries an internal LP-disambiguation
+            # suffix like "Boiled egg (variant 1)" -- prefer it so a logged
+            # low-cal snack doesn't surface that suffix to the user.
+            low_cal_resp = sb.table("low_cal_options").select("Recipe_Code, Recipe_Name").in_("Recipe_Code", unplanned_codes).execute()
+            low_cal_name_map = {
+                r["Recipe_Code"]: r["Recipe_Name"] for r in (low_cal_resp.data or []) if r.get("Recipe_Name")
+            }
 
         for i, code in enumerate(codes_to_log):
             recall_id = str(uuid.uuid4())
@@ -245,7 +255,7 @@ def log_recall(
 
                 recipe = recipe_map.get(code)
                 if recipe:
-                    row["Food_Name"] = recipe.get("Recipe_Name") or code
+                    row["Food_Name"] = low_cal_name_map.get(code) or recipe.get("Recipe_Name") or code
                     row["Food_Name_desc"] = code
                     kj = recipe.get("Energy_ENERC_KJ")
                     if kj:
@@ -303,6 +313,12 @@ def build_diet_recall_food_rows(confirmed_foods: List[dict]) -> List[dict]:
     recipe_resp = sb.table("Recipe").select("Recipe_Code, Recipe_Name, Energy_ENERC_KJ").in_("Recipe_Code", codes).execute()
     recipe_map = {r["Recipe_Code"]: r for r in (recipe_resp.data or [])}
 
+    # low_cal_options has its own clean display name (e.g. "Egg") for codes
+    # whose Recipe.Recipe_Name carries an internal LP-disambiguation suffix
+    # like "Boiled egg (variant 1)" -- prefer it below.
+    low_cal_resp = sb.table("low_cal_options").select("Recipe_Code, Recipe_Name").in_("Recipe_Code", codes).execute()
+    low_cal_name_map = {r["Recipe_Code"]: r["Recipe_Name"] for r in (low_cal_resp.data or []) if r.get("Recipe_Name")}
+
     # select("*") rather than named columns — "Portion weight (g)" has spaces/
     # parens that aren't safe in a supabase-py select() column list.
     tag_resp = sb.table("RecipeTagging").select("*").in_("Recipe_Code", codes).execute()
@@ -343,7 +359,7 @@ def build_diet_recall_food_rows(confirmed_foods: List[dict]) -> List[dict]:
             food_qty, prop = None, 1.0
 
         row: dict = {
-            "Food_Name": (recipe.get("Recipe_Name") if recipe else None) or code,
+            "Food_Name": low_cal_name_map.get(code) or (recipe.get("Recipe_Name") if recipe else None) or code,
             "Food_Name_desc": code,
         }
         desc = tag_info.get("Description")
