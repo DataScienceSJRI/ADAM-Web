@@ -1,5 +1,6 @@
 import logging
 import re
+from datetime import date as date_type
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -356,31 +357,70 @@ def get_recipe_ingredients(recipe_code: str, user_id: str = Depends(get_current_
     return items
 
 
+def _today_recipe_rows(sb, recipe_code: str, user_id: str) -> tuple[str, list[dict]]:
+    # Match /plan/daily's default date and newest-plan selection. Do not
+    # change historical or superseded plan versions when reacting to today.
+    today = date_type.today().isoformat()
+    rows = (
+        sb.table("Recommendation").select("Pkey, plan_id, Food_Name_desc, Reaction")
+        .eq("user_id", user_id).eq("Date", today).execute().data or []
+    )
+    if not rows:
+        return today, []
+    active_plan = max(rows, key=lambda r: r.get("Pkey") or 0).get("plan_id")
+    return today, [r for r in rows if r.get("plan_id") == active_plan and r.get("Food_Name_desc") == recipe_code]
+
+
+def _write_recipe_reaction(sb, recipe_code: str, user_id: str, today: str, rows: list[dict], reaction: Optional[str]) -> None:
+    if rows:
+        sb.table("Recommendation").update({"Reaction": reaction}).eq(
+            "user_id", user_id
+        ).eq("Date", today).eq("plan_id", rows[0]["plan_id"]).in_(
+            "Pkey", [r["Pkey"] for r in rows]
+        ).execute()
+    if reaction is None:
+        sb.table("Recipes_LU").delete().eq("UID", user_id).eq("Recipe_Code", recipe_code).execute()
+    else:
+        sb.table("Recipes_LU").upsert(
+            {"UID": user_id, "Recipe_Code": recipe_code, "Interaction": "L" if reaction == "like" else "U"},
+            on_conflict="UID,Recipe_Code",
+        ).execute()
+
+
 def _set_recipe_reaction(sb, recipe_code: str, user_id: str, interaction: str) -> dict:
-    """Upsert into Recipes_LU keyed on (UID, Recipe_Code), so re-reacting overwrites the prior value."""
-    sb.table("Recipes_LU").upsert(
-        {"UID": user_id, "Recipe_Code": recipe_code, "Interaction": interaction},
-        on_conflict="UID,Recipe_Code",
-    ).execute()
+    """Toggle today's plan reaction and keep the global recipe preference in sync."""
+    today, rows = _today_recipe_rows(sb, recipe_code, user_id)
+    reaction = "like" if interaction == "L" else "dislike"
+    if rows:
+        clear = all(r.get("Reaction") == reaction for r in rows)
+    else:
+        # Preserve standalone browsing's set semantics for recipes that are
+        # not in today's plan; only today's plan actions gain toggle behavior.
+        clear = False
+    _write_recipe_reaction(sb, recipe_code, user_id, today, rows, None if clear else reaction)
     return {"status": "ok"}
 
 
 @router.post("/{recipe_code}/like", response_model=ReactionResponse)
 def like_recipe(recipe_code: str, user_id: str = Depends(get_current_user)):
-    """Like a recipe"""
+    """Like a recipe and its entries in today's active plan. Like again to clear.
+    Does not change Combo_Reaction or past/future plan entries."""
     sb = get_supabase()
     return _set_recipe_reaction(sb, recipe_code, user_id, "L")
 
 
 @router.post("/{recipe_code}/dislike", response_model=ReactionResponse)
 def dislike_recipe(recipe_code: str, user_id: str = Depends(get_current_user)):
-    """Dislike a recipe"""
+    """Dislike a recipe and its entries in today's active plan. Dislike again to clear.
+    Does not change Combo_Reaction or past/future plan entries."""
     sb = get_supabase()
     return _set_recipe_reaction(sb, recipe_code, user_id, "U")
 
 
 @router.delete("/{recipe_code}/reaction", response_model=ReactionResponse)
 def clear_recipe_reaction(recipe_code: str, user_id: str = Depends(get_current_user)):
+    """Clear the global recipe preference and today's individual plan reaction only."""
     sb = get_supabase()
-    sb.table("Recipes_LU").delete().eq("UID", user_id).eq("Recipe_Code", recipe_code).execute()
+    today, rows = _today_recipe_rows(sb, recipe_code, user_id)
+    _write_recipe_reaction(sb, recipe_code, user_id, today, rows, None)
     return ReactionResponse(status="ok")
