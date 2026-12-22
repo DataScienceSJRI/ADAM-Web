@@ -920,7 +920,7 @@ def _run_plan_background(
             model = ModelOptimiser(user_id=user_id, workspace=tmpdir, onboarding_id=body.onboarding_id)
             return model.run(
                 uid=user_id,
-                top_n=20,
+                top_n=12,
                 ear_group_col=profile["age_group_col"],
                 category_weekly_rep=4,
                 user_preference="yes",
