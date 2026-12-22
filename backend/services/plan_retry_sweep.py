@@ -2,7 +2,7 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 
-from core.redis_client import get_redis_fast
+from core.redis_client import get_redis_fast, PLAN_JOB_TIMEOUT_SECONDS
 
 logger = logging.getLogger("backend.services.plan_retry_sweep")
 
@@ -27,6 +27,32 @@ def _is_failed_status(status: str | None) -> bool:
     # solution" is the old generic fallback message, "No feasible" is
     # services/lp_optimizer.py's actual Infeasible message.
     return bool(status.startswith("error") or "No solution" in status or "No feasible" in status)
+
+
+# A job that dies mid-cascade (RQ job hits its own PLAN_JOB_TIMEOUT_SECONDS
+# hard limit, or the worker process restarts/crashes) never gets the chance
+# to write a final error status -- plan_status is left frozen on whatever
+# in-progress value ("optimizing", "optimizing (taper relaxation stage N)",
+# "optimizing (egg mandate relaxation)", ...) it had at the moment it died.
+# _is_failed_status() alone never matches that, so the sweep silently skipped
+# these forever. Confirmed for real on A011_ARUN and A012_SHRI (2026-12-22):
+# both sat stuck on a stale "optimizing..." status with next_plan_at already
+# overdue, needing a manual retry -- exactly the gap this module's own
+# top-of-file comment already describes as its motivating case. Require the
+# status to be stale well past the job's own timeout (generous margin so a
+# genuinely still-running job is never mistaken for a dead one) before
+# counting it as failed.
+_STUCK_OPTIMIZING_MARGIN = timedelta(seconds=PLAN_JOB_TIMEOUT_SECONDS * 2)
+
+
+def _is_stuck_optimizing(status: str | None, updated_at: str | None, now: datetime) -> bool:
+    if not status or not status.startswith("optimizing") or not updated_at:
+        return False
+    try:
+        last_updated = datetime.fromisoformat(updated_at)
+    except ValueError:
+        return False
+    return now - last_updated > _STUCK_OPTIMIZING_MARGIN
 
 
 def _retry_key(onboarding_id: str) -> str:
@@ -103,7 +129,9 @@ def sweep_failed_plans() -> int:
     for uid, s in by_user.items():
         status = s.get("plan_status")
         onboarding_id = s.get("onboarding_id")
-        if not onboarding_id or not _is_failed_status(status):
+        if not onboarding_id:
+            continue
+        if not _is_failed_status(status) and not _is_stuck_optimizing(status, s.get("updated_at"), now):
             continue
 
         next_plan_at = s.get("next_plan_at")
