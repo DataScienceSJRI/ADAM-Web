@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from routers import auth, profile, plan, daily, reaction, recall, activity, recipes, notifications, kpi, users, feedback, weight, preferences, whatsapp_router, status_dashboard, outside_food, low_cal_options
+from routers import auth, profile, plan, daily, reaction, recall, activity, recipes, notifications, kpi, users, feedback, weight, preferences, whatsapp_router, status_dashboard, outside_food, low_cal_options, v2_app, v2_reading
 
 _log_handlers: list[logging.Handler] = [logging.StreamHandler()]
 _log_file = os.getenv("BACKEND_LOG_FILE")
@@ -193,6 +193,11 @@ app.include_router(whatsapp_router.router, prefix=V1)
 app.include_router(status_dashboard.router, prefix=V1)
 app.include_router(outside_food.router,  prefix=V1)
 app.include_router(low_cal_options.router, prefix=V1)
+
+V2 = "/api/v2"
+
+app.include_router(v2_app.router,        prefix=V2)
+app.include_router(v2_reading.router,    prefix=V2)
 
 
 @app.get("/health")

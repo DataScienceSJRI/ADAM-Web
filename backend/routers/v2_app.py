@@ -1,0 +1,282 @@
+"""/api/v2 reads for the redesigned app. Each endpoint calls the existing v1
+code and adds what the app is missing; v1 itself is not changed.
+
+A missing figure is null, never a default."""
+
+import math
+import os
+import subprocess
+from datetime import date as date_type, timedelta
+from functools import lru_cache
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from core.auth import get_current_user
+from core.supabase import get_supabase, fetch_all_rows
+from models.schemas import MealSlot
+from routers import daily as daily_v1
+from routers import recall as recall_v1
+from routers import recipes as recipes_v1
+from see_reading.client import model_name
+from see_reading.pipeline import ENGINE
+from see_reading.prompt import prompt_version
+from services.replacement import _fetch_current_quantities
+
+router = APIRouter()
+
+_KJ_PER_KCAL = 4.184
+
+
+def _positive(value) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) and number > 0 else None
+
+
+def _text(value) -> Optional[str]:
+    text = str(value).strip() if value is not None else ""
+    return text if text.lower() not in ("", "nan", "none") else None
+
+
+def recipe_facts(sb, codes: list) -> dict:
+    """Recipe_Code -> energy of one full portion, and its unit and portion."""
+    codes = list({c for c in codes if c})
+    if not codes:
+        return {}
+    recipes = sb.table("Recipe").select("Recipe_Code, Energy_ENERC_KJ").in_("Recipe_Code", codes).execute().data or []
+    tags = sb.table("RecipeTagging").select("*").in_("Recipe_Code", codes).execute().data or []
+    energy = {r["Recipe_Code"]: _positive(r.get("Energy_ENERC_KJ")) for r in recipes}
+    tag_map = {t["Recipe_Code"]: t for t in tags}
+    facts = {}
+    for code in codes:
+        tag = tag_map.get(code, {})
+        kj = energy.get(code)
+        facts[code] = {
+            "description": _text(tag.get("Portion description")),
+            "unit": _text(tag.get("Description")),
+            "portion": _positive(tag.get("Portion")),
+            "portion_weight_g": _positive(tag.get("Portion weight (g)")),
+            "energy_kcal": kj / _KJ_PER_KCAL if kj else None,
+        }
+    return facts
+
+
+def _kcal_for_amount(facts: dict, code: str, quantity: Optional[float]) -> Optional[float]:
+    """kcal for an absolute amount in the recipe's own unit (the proportion itself
+    when the recipe has no Portion)."""
+    fact = facts.get(code) or {}
+    full = fact.get("energy_kcal")
+    if full is None or quantity is None:
+        return None
+    return full * (quantity / (fact.get("portion") or 1.0))
+
+
+# ─── Swaps ────────────────────────────────────────────────────────────────────
+
+@router.get("/plan/replacements", tags=["plan"])
+def get_replacements_v2(
+    date: str = Query(..., description="YYYY-MM-DD"),
+    day: int = Query(..., description="Day number 1–7"),
+    meal_slot: MealSlot = Query(...),
+    recipe_codes: List[str] = Query(..., description="Current combination recipe codes"),
+    recipe_quantities: List[float] = Query(default=[], description="Absolute quantity for each recipe code"),
+    user_id: str = Depends(get_current_user),
+):
+    """v1's pre-approved swaps, plus energy_kcal per item and original_kcal."""
+    result = daily_v1.get_replacements(
+        date=date, day=day, meal_slot=meal_slot, recipe_codes=recipe_codes,
+        recipe_quantities=recipe_quantities, user_id=user_id,
+    ).model_dump(mode="json")
+
+    sb = get_supabase()
+    items = [item for group in ("same_category", "new_mapping") for combo in result[group] for item in combo]
+    facts = recipe_facts(sb, [i["recipe_code"] for i in items] + recipe_codes)
+    for item in items:
+        kcal = _kcal_for_amount(facts, item["recipe_code"], item["quantity"])
+        item["energy_kcal"] = None if kcal is None else round(kcal, 1)
+
+    missing = recipe_codes[len(recipe_quantities):]
+    planned = _fetch_current_quantities(sb, user_id, date, meal_slot, missing) if missing else {}
+    amounts = [
+        recipe_quantities[i] if i < len(recipe_quantities) else planned.get(code)
+        for i, code in enumerate(recipe_codes)
+    ]
+    kcals = [_kcal_for_amount(facts, code, amount) for code, amount in zip(recipe_codes, amounts)]
+    result["original_kcal"] = None if any(k is None for k in kcals) else round(sum(kcals), 1)
+    return result
+
+
+# ─── Recipes ──────────────────────────────────────────────────────────────────
+
+def _with_facts(sb, page: dict) -> dict:
+    facts = recipe_facts(sb, [r.get("Recipe_Code") for r in page["recipes"]])
+    recipes = []
+    for row in page["recipes"]:
+        fact = facts.get(row.get("Recipe_Code"), {})
+        kcal = fact.get("energy_kcal")
+        recipes.append({
+            "recipe_code": row.get("Recipe_Code"),
+            "recipe_name": row.get("Recipe_Name"),
+            "recipe_category": row.get("Recipe_Category"),
+            "description": fact.get("description"),
+            "unit": fact.get("unit"),
+            "portion": fact.get("portion"),
+            "portion_weight_g": fact.get("portion_weight_g"),
+            "energy_kcal": None if kcal is None else round(kcal, 1),
+        })
+    return {**page, "recipes": recipes}
+
+
+@router.get("/recipes", tags=["recipes"])
+def get_recipes_v2(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    search: Optional[str] = Query(None),
+    meal_slot: Optional[str] = Query(None),
+    _user_id: str = Depends(get_current_user),
+):
+    sb = get_supabase()
+    return _with_facts(sb, recipes_v1._search_and_paginate(sb, search, meal_slot, page, page_size))
+
+
+@router.get("/recipes/search", tags=["recipes"])
+def search_recipes_v2(
+    q: str = Query(..., min_length=1),
+    meal_slot: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    _user_id: str = Depends(get_current_user),
+):
+    sb = get_supabase()
+    return _with_facts(sb, recipes_v1._search_and_paginate(sb, q, meal_slot, page, page_size))
+
+
+# ─── Logging days ─────────────────────────────────────────────────────────────
+
+_TIMINGS_TO_SLOT = {"breakfast": "breakfast", "lunch": "lunch", "dinner": "dinner", "snack": "snacks", "snacks": "snacks"}
+
+
+def _norm(value) -> str:
+    return str(value or "").strip().lower()
+
+
+@router.get("/kpi/logging-days", tags=["kpi"])
+def get_logging_days(
+    days: int = Query(14, ge=1, le=90),
+    user_id: str = Depends(get_current_user),
+):
+    """Per day, for the `days` days ending yesterday: planned slots, and how many
+    of those have any DietRecall row (as build_recipe_compliance counts it).
+    days_logged counts days with any DietRecall row at all."""
+    end = date_type.today() - timedelta(days=1)
+    dates = [str(end - timedelta(days=n)) for n in range(days - 1, -1, -1)]
+    sb = get_supabase()
+
+    def _rows(table: str, columns: str):
+        return fetch_all_rows(lambda: (
+            sb.table(table).select(columns).eq("user_id", user_id)
+            .gte("Date", dates[0]).lte("Date", dates[-1])
+        ))
+
+    planned: dict = {d: set() for d in dates}
+    for r in _rows("RecommendationsBackup", "Date, Timings, Food_Name_desc"):
+        d, slot = str(r.get("Date"))[:10], _TIMINGS_TO_SLOT.get(_norm(r.get("Timings")))
+        if d in planned and slot and r.get("Food_Name_desc"):
+            planned[d].add(slot)
+
+    logged: dict = {d: set() for d in dates}
+    for r in _rows("DietRecall", "Date, meal_slot"):
+        d = str(r.get("Date"))[:10]
+        if d in logged:
+            logged[d].add(_norm(r.get("meal_slot")))
+
+    return {
+        "days": [
+            {"date": d, "planned_slots": len(planned[d]), "logged_slots": len(planned[d] & logged[d])}
+            for d in dates
+        ],
+        "days_logged": sum(1 for d in dates if logged[d]),
+    }
+
+
+# ─── Recall history ───────────────────────────────────────────────────────────
+
+@router.get("/recall", tags=["recall"])
+def get_recall_history_v2(
+    date: Optional[str] = Query(None),
+    meal_slot: Optional[MealSlot] = Query(None),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    user_id: str = Depends(get_current_user),
+):
+    """v1 history plus recipe_code, both photo URLs and review_status."""
+    result = recall_v1.get_recall_history(
+        date=date, meal_slot=meal_slot, limit=limit, offset=offset, user_id=user_id,
+    ).model_dump(mode="json")
+
+    ids = [i["id"] for i in result["items"] if i["id"]]
+    rows, reviews = {}, {}
+    if ids:
+        sb = get_supabase()
+        data = (
+            sb.table("DietRecall").select("ID, Food_Name_desc, image_url_pre, image_url_post")
+            .eq("user_id", user_id).in_("ID", ids).execute().data or []
+        )
+        rows = {r["ID"]: r for r in data}
+        data = (
+            sb.table("MealImageReview").select("diet_recall_id, review_status")
+            .in_("diet_recall_id", ids).execute().data or []
+        )
+        reviews = {r["diet_recall_id"]: r["review_status"] for r in data}
+
+    for item in result["items"]:
+        row = rows.get(item["id"], {})
+        item["recipe_code"] = row.get("Food_Name_desc")
+        item["image_url_pre"] = row.get("image_url_pre")
+        item["image_url_post"] = row.get("image_url_post")
+        item["review_status"] = reviews.get(item["id"])
+    return result
+
+
+# ─── Outside food ─────────────────────────────────────────────────────────────
+
+@router.get("/outside-foods/cuisine-types", tags=["outside-foods"])
+def get_cuisine_types_v2(_user_id: str = Depends(get_current_user)):
+    sb = get_supabase()
+    rows = fetch_all_rows(lambda: sb.table("cuisine_dishes").select("cuisine_type, recipe_code"))
+    counts: dict = {}
+    for r in rows:
+        name = str(r.get("cuisine_type") or "").strip()
+        if name:
+            counts[name] = counts.get(name, 0) + 1
+    return [{"name": name, "dish_count": counts[name]} for name in sorted(counts)]
+
+
+# ─── Meta ─────────────────────────────────────────────────────────────────────
+
+@lru_cache(maxsize=1)
+def _commit() -> Optional[str]:
+    if os.environ.get("GIT_COMMIT"):
+        return os.environ["GIT_COMMIT"]
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=os.path.dirname(__file__),
+            capture_output=True, text=True, timeout=5, check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() or None
+
+
+@router.get("/meta", tags=["meta"])
+def get_meta():
+    """Which server is this? Open on purpose: it is checked before sign-in."""
+    return {
+        "environment": os.environ.get("ADAM_ENVIRONMENT") or "production",
+        "commit": _commit(),
+        "reading_engine": f"{ENGINE}:{model_name()}",
+        "prompt_version": prompt_version(),
+    }

@@ -516,6 +516,14 @@ function nativeQuantity(f: FoodItem): { qty: number; unit: string } | null {
   return { qty: parseFloat((servings * f.portion).toFixed(2)), unit: f.unit_desc };
 }
 
+function isSeeReading(raw: string | null | undefined): boolean {
+  try {
+    return (JSON.parse(raw ?? "") as { engine?: string } | null)?.engine === "sodiet_see";
+  } catch {
+    return false;
+  }
+}
+
 function parseAi(raw: string | null | undefined): ParsedAi {
   if (!raw) return { status: "none", foods: [], text: null };
   if (raw === PROCESSING) return { status: "processing", foods: [], text: null };
@@ -767,10 +775,13 @@ export function ImageReviewModal({
   async function doAction(act: string, extra: Record<string, unknown> = {}, busyKey: string = act) {
     setBusy(busyKey); setError(null);
     try {
-      const res = await fetch(`/api/feedback/reviews/${review.id}`, {
-        method: "PATCH",
+      // A reading made by the SODIET See engine is re-run on that engine.
+      const seeRerun = act === "identify" &&
+        isSeeReading(extra.image === "post" ? review.tracked_foods_by_ai_post : review.tracked_foods_by_ai);
+      const res = await fetch(`/api/feedback/reviews/${review.id}${seeRerun ? "/identify" : ""}`, {
+        method: seeRerun ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders(token) },
-        body: JSON.stringify({ action: act, ...extra }),
+        body: JSON.stringify(seeRerun ? { image: extra.image } : { action: act, ...extra }),
       });
       const data = (await res.json()) as MealImageReview & { detail?: string };
       if (!res.ok) throw new Error(data.detail ?? "Action failed");
