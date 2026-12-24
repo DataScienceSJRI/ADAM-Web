@@ -362,9 +362,13 @@ EOF
 
 cmd_up() {
     write_app_env
+    mkdir -p "$MINI_DIR/npm-cache"
+    say "Building"
+    compose build
+    # Only now drop the placeholder page, so a failed build leaves it serving.
     docker rm -f adam-tunnel-test >/dev/null 2>&1 || true
-    say "Building and starting"
-    compose up -d --build
+    say "Starting"
+    compose up -d
     compose ps
 }
 

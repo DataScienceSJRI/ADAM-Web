@@ -141,3 +141,11 @@ the error, and its `.sha512sum`, on another machine, copy both to
 `~/adam/images`, check them with `shasum -a 512 -c`, then run
 `colima start --disk-image <file>` with the sizes from `mini.sh host`, and
 `mini.sh host` again.
+
+## If the npm registry is blocked
+
+`mini.sh up` uses `deploy/mini/npm-cache` when it holds a `_cacache` folder. On a
+machine that can reach the registry, in a copy of `frontend/package.json` and
+`package-lock.json`, run
+`npm ci --cache ./cache --os=linux --cpu=arm64 --libc=musl --ignore-scripts`,
+then copy `cache/_cacache` into that folder.

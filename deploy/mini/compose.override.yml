@@ -27,6 +27,8 @@ services:
     build:
       context: ./frontend
       dockerfile: ../deploy/mini/Dockerfile.dashboard
+      additional_contexts:
+        npmcache: ./deploy/mini/npm-cache
       args:
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?run mini.sh up}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?run mini.sh up}
