@@ -51,7 +51,7 @@ def test_each_person_gets_their_own_figure(monkeypatch):
     man = _options(monkeypatch, {"Age": 28, "Gender": "male", "Weight": 65})
     assert man == {"Both": 4.18, "Men only": 5.23}
     woman = _options(monkeypatch, {"Age": 28, "Gender": "Female", "Weight": 65})
-    assert woman == {"Both": 2.75, "Men only": 0.0}  # no ratio for her sex: left as stored
+    assert woman == {"Both": 2.75, "Men only": 4.58}  # no female ratio: the male one
 
 
 def test_the_latest_logged_weight_is_used(monkeypatch):

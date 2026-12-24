@@ -30,7 +30,8 @@ def resting_kcal_per_min(age, sex, weight_kg) -> Optional[float]:
 
 def activity_options(user_id: str) -> list[dict]:
     """The activities, each with the kcal this person burns in a minute of it:
-    the activity's ratio for their sex times their resting energy. Without a
+    the activity's ratio for their sex times their resting energy, as SODIET
+    works it out. An activity with no female ratio uses the male one. Without a
     ratio or a complete profile the stored energy_per_min is returned."""
     sb = get_supabase()
     rows = sb.table("physical_activities").select("*").order("pa_name").execute().data or []
@@ -50,6 +51,8 @@ def activity_options(user_id: str) -> list[dict]:
     options = []
     for row in rows:
         ratio = row.get(_RATIO_COLUMN.get(sex, ""))
+        if ratio is None and sex == "Female":
+            ratio = row.get("par_male")
         energy = row.get("energy_per_min")
         if resting and ratio:
             energy = round(float(ratio) * resting, 2)
