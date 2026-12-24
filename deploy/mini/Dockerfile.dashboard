@@ -1,10 +1,17 @@
 # Production build of the dashboard (frontend/Dockerfile runs the dev server).
+# Optional npm cache, for networks that block the registry. compose points this
+# at deploy/mini/npm-cache; when that folder is empty, npm downloads as usual.
+FROM scratch AS npmcache
+
 FROM node:20-alpine
 
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN --mount=type=bind,from=npmcache,target=/npmcache \
+    if [ -d /npmcache/_cacache ]; then \
+        cp -r /npmcache /tmp/npm && npm ci --offline --cache /tmp/npm && rm -rf /tmp/npm; \
+    else npm ci; fi
 
 COPY . .
 
