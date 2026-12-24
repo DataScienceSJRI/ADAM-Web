@@ -22,6 +22,8 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from services import plan_log
+
 logger = logging.getLogger("backend.services.lp_optimizer")
 
 
@@ -2233,7 +2235,8 @@ def run_lp(
         "LP solver started: %d variables, %d constraints, time limit %ds",
         len(model.variables()), len(model.constraints), int(time_limit_sec),
     )
-    _ = model.solve(solver)
+    with plan_log.solver_output():
+        _ = model.solve(solver)
     status = str(LpStatus.get(model.status, model.status))
     logger.info("LP solver finished: status=%s [%.1fs]", status, time.time() - t_lp)
 

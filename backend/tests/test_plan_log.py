@@ -52,17 +52,21 @@ def test_a_run_records_logs_and_what_the_solver_prints(redis):
     with plan_log.capture("A001"):
         logger.info("LP solver started")
         logging.getLogger("httpx").warning("kept: a warning")
-        os.write(1, b"written straight to the descriptor\n")
-        # CBC is a child process writing to the descriptor it inherits.
-        subprocess.run([sys.executable, "-c", "print('Cbc0010I After 100 nodes')"], check=True)
+        os.write(1, b"a working dump outside the solver\n")
+        with plan_log.solver_output():
+            os.write(1, b"written straight to the descriptor\n")
+            # CBC is a child process writing to the descriptor it inherits.
+            subprocess.run([sys.executable, "-c", "print('Cbc0010I After 100 nodes')"], check=True)
 
     texts = _texts()
     assert "INFO services.lp_optimizer: LP solver started" in texts
     assert "written straight to the descriptor" in texts and "Cbc0010I After 100 nodes" in texts
     assert any("kept: a warning" in t for t in texts)
+    assert not any("working dump" in t for t in texts)
 
     logger.info("after the run")
-    os.write(1, b"after the run\n")
+    with plan_log.solver_output():
+        os.write(1, b"after the run\n")
     assert not any("after the run" in t for t in _texts())
 
 
@@ -76,7 +80,7 @@ def test_a_crash_is_recorded_and_still_raised(redis):
 def test_a_new_run_replaces_the_last_and_the_log_is_bounded(redis, monkeypatch):
     monkeypatch.setattr(plan_log, "MAX_LINES", 3)
     for run in ("first", "second"):
-        with plan_log.capture("A001"):
+        with plan_log.capture("A001"), plan_log.solver_output():
             os.write(1, "".join(f"{run} {i}\n" for i in range(5)).encode())
     assert _texts() == ["second 2", "second 3", "second 4"]
 
@@ -87,7 +91,7 @@ def test_the_plan_still_runs_without_redis(monkeypatch):
 
     monkeypatch.setattr(plan_log, "get_redis_fast", down)
     ran = []
-    with plan_log.capture("A001"):
+    with plan_log.capture("A001"), plan_log.solver_output():
         ran.append(True)
     assert ran == [True]
 
@@ -104,7 +108,7 @@ def test_only_admins_read_the_log(redis, monkeypatch):
 
     monkeypatch.setattr("routers.v2_app.get_supabase", lambda: _Sessions())
     monkeypatch.setattr(plan_log, "job_state", lambda _user: {"state": "running", "ahead": 0})
-    with plan_log.capture("A001"):
+    with plan_log.capture("A001"), plan_log.solver_output():
         os.write(1, b"working\n")
     app.dependency_overrides[get_current_user] = lambda: "someone"
     client = TestClient(app)

@@ -1,8 +1,10 @@
 """One plan run's output, kept in Redis for the developers' view in the dashboard.
 
-capture() records the run's log lines and everything written to standard output,
-which includes the solver's own progress (CBC writes straight to the file
-descriptor, past sys.stdout). Keeping this log must never fail or slow a run.
+capture() records the run's log lines. solver_output() adds the solver's own
+progress, which CBC writes straight to the file descriptor, past sys.stdout.
+Standard output is recorded only there: the rest of what the planner prints is
+working dumps that would bury the run. Keeping this log must never fail or slow
+a run.
 """
 
 import json
@@ -75,6 +77,9 @@ class _Handler(logging.Handler):
             pass
 
 
+_current: Optional[_Store] = None  # the run being recorded; a worker runs one at a time
+
+
 def _write_all(fd: int, data: bytes) -> None:
     while data:
         data = data[os.write(fd, data):]
@@ -132,13 +137,14 @@ def _tee_stdout(add: Callable[[str], None]) -> Callable[[], None]:
 @contextmanager
 def capture(user_id: str):
     """Record one plan run for this participant, replacing their last one."""
+    global _current
     store = _Store(user_id)
     if store.redis is None:
         yield
         return
     handler = _Handler(store)
     logging.getLogger().addHandler(handler)
-    restore = _tee_stdout(store.add)
+    _current = store
     try:
         yield
     except Exception:
@@ -146,8 +152,21 @@ def capture(user_id: str):
             store.add(line)
         raise
     finally:
-        restore()
+        _current = None
         logging.getLogger().removeHandler(handler)
+
+
+@contextmanager
+def solver_output():
+    """Also record standard output while the solver runs, if a run is being recorded."""
+    if _current is None:
+        yield
+        return
+    restore = _tee_stdout(_current.add)
+    try:
+        yield
+    finally:
+        restore()
 
 
 def read(user_id: str, limit: int = 500) -> list[dict]:
