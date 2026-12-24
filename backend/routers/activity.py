@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from core.auth import get_current_user
 from core.supabase import get_supabase
 from models.schemas import ActivityLogRequest, ActivityLogResponse, ActivityHistoryItem, ActivityHistoryResponse
-from services.activity import log_activity
+from services.activity import activity_options, log_activity
 
 logger = logging.getLogger("backend.routers.activity")
 
@@ -44,10 +44,9 @@ def activity_log(body: ActivityLogRequest, user_id: str = Depends(get_current_us
 @router.get("/options")
 def get_activity_options(user_id: str = Depends(get_current_user)):
     """List of physical activity names to pick from when logging an activity
-    (distinct from GET /activity's own log history)."""
-    sb = get_supabase()
-    resp = sb.table("physical_activities").select("id, pa_name, energy_per_min").order("pa_name").execute()
-    return resp.data or []
+    (distinct from GET /activity's own log history). energy_per_min is for the
+    signed-in person."""
+    return activity_options(user_id)
 
 
 @router.get("", response_model=ActivityHistoryResponse)
