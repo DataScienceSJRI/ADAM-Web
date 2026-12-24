@@ -141,7 +141,7 @@ def _search_and_paginate(sb, search_term: Optional[str], meal_slot: Optional[str
     fields = "Recipe_Code, Recipe_Name, Recipe_Category"
 
     def _base_query(with_count: bool):
-        q = sb.table("Recipe").select(fields, count="exact" if with_count else None, head=with_count)
+        q = sb.table("Recipe").select(fields, count="exact" if with_count else None)
         if search_term:
             q = q.ilike("Recipe_Name", f"%{search_term}%")
         if allowed_codes is not None:
@@ -173,7 +173,8 @@ def _search_and_paginate(sb, search_term: Optional[str], meal_slot: Optional[str
         total = len(rows)
         page_rows = rows[offset: offset + page_size]
     else:
-        total = (_base_query(with_count=True).execute().count) or 0
+        # Not a HEAD request: this Supabase client drops the count from a reply with no body.
+        total = (_base_query(with_count=True).limit(1).execute().count) or 0
         page_rows = _base_query(with_count=False).range(offset, offset + page_size - 1).execute().data or []
 
     total_pages = max(1, -(-total // page_size))
