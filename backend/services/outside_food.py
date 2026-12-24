@@ -11,7 +11,9 @@ from services.replacement import (
     _fetch_diet_allowed_codes,
     _fetch_portion_map,
     _fetch_slot_gl,
+    _replace_rows,
 )
+from services.swap_rules import MESSAGES
 
 logger = logging.getLogger("backend.services.outside_food")
 
@@ -250,10 +252,7 @@ def swap_to_outside_food(
             r["Pkey"] for r in all_slot_rows
             if str(r.get("Food_Name_desc") or "") in replaced_set
         ]
-        if pkeys_to_delete:
-            sb.table("Recommendation").delete().in_("Pkey", pkeys_to_delete).execute()
-
-        sb.table("Recommendation").insert([
+        _replace_rows(sb, "Recommendation", pkeys_to_delete, [
             {
                 "user_id": user_id,
                 "plan_id": existing_plan_id,
@@ -269,20 +268,28 @@ def swap_to_outside_food(
                 "is_outside_food": True,
             }
             for d in dishes
-        ]).execute()
+        ])
     except Exception:
         logger.exception("Could not update Recommendation for outside-food swap, user_id=%s", user_id)
+        # Nothing changed, so nothing counts against the weekly allowance.
+        return OutsideFoodSwapResponse(
+            possible=False, reason="save_failed", message=MESSAGES["save_failed"],
+            week_count=week_count_so_far,
+        )
 
     try:
         if existing_plan_id:
+            old_summary = []
             if replaced_set:
-                sb.table("FinalSummary").delete().eq("user_id", user_id).eq(
-                    "plan_id", existing_plan_id
-                ).eq("Date", meal_date).eq("Meal_Time", timings).in_(
-                    "Recipe_Code", list(replaced_set)
-                ).execute()
+                old_summary = (
+                    sb.table("FinalSummary").select("Pkey").eq("user_id", user_id).eq(
+                        "plan_id", existing_plan_id
+                    ).eq("Date", meal_date).eq("Meal_Time", timings).in_(
+                        "Recipe_Code", list(replaced_set)
+                    ).execute()
+                ).data or []
 
-            sb.table("FinalSummary").insert([
+            _replace_rows(sb, "FinalSummary", [r["Pkey"] for r in old_summary], [
                 {
                     "plan_id": existing_plan_id,
                     "user_id": user_id,
@@ -299,7 +306,7 @@ def swap_to_outside_food(
                     "GL": d["gl"],
                 }
                 for d in dishes
-            ]).execute()
+            ])
 
             # GL of just the recipes actually being replaced (not necessarily
             # the whole slot -- original_recipe_codes may be a partial swap

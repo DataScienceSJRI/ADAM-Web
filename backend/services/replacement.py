@@ -1,15 +1,21 @@
-import itertools
 import logging
+from dataclasses import dataclass, field
 from typing import List, Optional
 
 from core.supabase import fetch_all_rows, get_supabase
-from models.schemas import MealSlot, OnDemandReplacementResponse, RecipeWithQty, ReplacementsResponse, SLOT_TO_TIMINGS
+from models.schemas import (
+    MealSlot, OnDemandReplacementResponse, RecipeWithQty, ReplacementsResponse, SLOT_TO_TIMINGS,
+    SwapAlternative, SwapItem, SwapResponse,
+)
 from services.data_loader import _fetch_main_code, get_recipes_excluded_by_nonveg_types
 from services.profile_builder import build_profile
+from services.swap_rules import (
+    MAX_DISHES, MESSAGES, VALID_QUANTITIES, Budget, Dish, allergy_message, already_in_meal_message,
+    choose_portions, combination_text, diet_message, distance, over_budget_message, over_limits, totals,
+)
 
-VALID_QUANTITIES: list[float] = [0.5, 1.0, 1.5, 2.0]
-_GL_TOLERANCE = 0.20   # ±20% band around original meal GL
-_GL_FLOOR = 1.0        # minimum absolute tolerance when original GL is near zero
+_RECIPE_COLUMNS = "Recipe_Code, Recipe_Name, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g, Energy_ENERC_KJ"
+_MAX_ALTERNATIVES = 4
 
 logger = logging.getLogger("backend.services.replacement")
 
@@ -126,6 +132,11 @@ def _fetch_excluded_recipe_codes(sb, user_id: str) -> set[str]:
     ) or []
     excluded.update(str(r["Food_Name_desc"]).strip().upper() for r in combo_rows if r.get("Food_Name_desc"))
 
+    excluded.update(_fetch_allergen_codes(sb, user_id))
+    return excluded
+
+
+def _fetch_allergen_codes(sb, user_id: str) -> set[str]:
     health_rows = (
         sb.table("BE_Preference_onboarding_details").select("health_details").eq("user_id", user_id).execute().data
     ) or []
@@ -135,17 +146,15 @@ def _fetch_excluded_recipe_codes(sb, user_id: str) -> set[str]:
         if isinstance(details, dict):
             allergy_codes.update(str(c).strip() for c in (details.get("allergy_food_codes") or []) if c is not None)
 
-    if allergy_codes:
-        ing_rows = (
-            sb.table("Recipes_ingredient")
-            .select("Recipe_Code, Ing_Id")
-            .in_("Ing_Id", list(allergy_codes))
-            .execute()
-            .data
-        ) or []
-        excluded.update(str(r["Recipe_Code"]).strip().upper() for r in ing_rows if r.get("Recipe_Code"))
-
-    return excluded
+    if not allergy_codes:
+        return set()
+    ing_rows = fetch_all_rows(lambda: (
+        sb.table("Recipes_ingredient")
+        .select("Recipe_Code, Ing_Id")
+        .in_("Ing_Id", list(allergy_codes))
+        .order("Recipe_Code")
+    ))
+    return {str(r["Recipe_Code"]).strip().upper() for r in ing_rows if r.get("Recipe_Code")}
 
 
 def _fetch_preferred_subcategory_codes(sb, user_id: str) -> Optional[set[str]]:
@@ -173,13 +182,12 @@ def _fetch_preferred_subcategory_codes(sb, user_id: str) -> Optional[set[str]]:
     if not preferred_subcats:
         return None
 
-    recipe_rows = (
+    recipe_rows = fetch_all_rows(lambda: (
         sb.table("Recipe")
         .select("Recipe_Code, Recipe_Category")
         .in_("Recipe_Category", list(preferred_subcats))
-        .execute()
-        .data
-    ) or []
+        .order("Recipe_Code")
+    ))
     return {str(r["Recipe_Code"]).strip().upper() for r in recipe_rows if r.get("Recipe_Code")}
 
 
@@ -377,163 +385,113 @@ def _fetch_slot_gl(sb, user_id: str, date: str, meal_slot: MealSlot) -> tuple[fl
     return total_gl, slot_rows
 
 
-def _best_qty_combo(
-    gl_per_recipe: list[float],
-    target_gl: float,
-    fixed_gl: float,
-) -> list[float] | None:
-    """
-    Enumerate all combinations of VALID_QUANTITIES for each recipe.
-    Return the quantity list whose (fixed_gl + combo_gl) has the lowest total
-    GL among combos that don't exceed target_gl by more than the
-    ±_GL_TOLERANCE band — lower than target_gl is always fine (no lower
-    bound), only exceeding it is restricted. Returns None if no combo stays
-    within the upper bound. Mirrors _rank_candidates' one-sided rule so every
-    suggestion it returns is guaranteed to confirm here.
-    """
-    tolerance = max(_GL_FLOOR, target_gl * _GL_TOLERANCE)
-    hi = target_gl + tolerance
-
-    best_combo: list[float] | None = None
-    best_total_gl = float("inf")
-
-    for qtys in itertools.product(VALID_QUANTITIES, repeat=len(gl_per_recipe)):
-        combo_gl = sum(g * q for g, q in zip(gl_per_recipe, qtys))
-        total_gl = fixed_gl + combo_gl
-        if total_gl <= hi and total_gl < best_total_gl:
-            best_total_gl = total_gl
-            best_combo = list(qtys)
-
-    return best_combo
+def _text(value) -> Optional[str]:
+    text = str(value).strip() if value is not None else ""
+    return text if text.lower() not in ("", "nan", "none") else None
 
 
-def _resolve_original_gl(sb, recipe_code: str, quantity: float) -> tuple[Optional[float], Optional[str]]:
-    """
-    Fetch recipe_code's Recipe_Category and compute its GL at `quantity`.
+def _positive(value) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
 
-    `quantity` is the recipe's CURRENT ABSOLUTE quantity (same convention as
-    Food_Qty elsewhere, e.g. "10" for 10 almonds) — converted to a proportion
-    via RecipeTagging.Portion before scaling the full-portion GL, same fix
-    applied in request_on_demand_replacement / _fetch_slot_gl.
 
-    Returns (original_gl, subcat) — both None if the recipe or its
-    subcategory couldn't be resolved.
-    """
+def _in_chunks(build_query, values: list, size: int = 200) -> list[dict]:
+    """Run an in_() query a slice at a time, so a long list does not overflow the URL."""
+    rows: list[dict] = []
+    for start in range(0, len(values), size):
+        rows.extend(build_query(values[start:start + size]).execute().data or [])
+    return rows
+
+
+def _load_dishes(sb, codes: list[str], recipe_rows: list[dict] | None = None) -> dict[str, Dish]:
+    """Recipe_Code -> Dish, with GL and energy of one full portion."""
+    codes = list(dict.fromkeys(str(c) for c in codes if c))
+    if recipe_rows is None:
+        recipe_rows = _in_chunks(
+            lambda chunk: sb.table("Recipe").select(_RECIPE_COLUMNS).in_("Recipe_Code", chunk), codes
+        )
+    if not recipe_rows:
+        return {}
+    tags = {
+        str(t["Recipe_Code"]): t
+        for t in _in_chunks(
+            lambda chunk: sb.table("RecipeTagging")
+            .select("Recipe_Code, Description, Portion, \"Portion weight (g)\"")
+            .in_("Recipe_Code", chunk),
+            codes,
+        )
+    }
+    gl_map = _compute_gl_map(sb, recipe_rows)
+
+    dishes: dict[str, Dish] = {}
+    for row in recipe_rows:
+        code = str(row["Recipe_Code"])
+        tag = tags.get(code, {})
+        kj = _positive(row.get("Energy_ENERC_KJ"))
+        dishes[code] = Dish(
+            code=code,
+            name=str(row.get("Recipe_Name") or ""),
+            category=str(row.get("Recipe_Category") or "").strip(),
+            unit=_text(tag.get("Description")) or "serving",
+            portion=_positive(tag.get("Portion")),
+            gl=gl_map.get(code, 0.0),
+            kcal=kj / 4.184 if kj else 100.0,
+            weight_g=_positive(tag.get("Portion weight (g)")),
+            has_energy=kj is not None,
+        )
+    return dishes
+
+
+def _planned_budget(dish: Dish, quantity: float) -> Budget:
+    """GL and energy of a planned dish. `quantity` is its absolute amount, as in Food_Qty."""
+    proportion = quantity / dish.portion if dish.portion else quantity
+    return Budget(dish.gl * proportion, dish.kcal * proportion)
+
+
+def _resolve_original(sb, recipe_code: str, quantity: float) -> tuple[Optional[Dish], Optional[Budget]]:
+    """The planned recipe and its budget at `quantity`, or (None, None) if it
+    or its subcategory is not known."""
     rc = str(recipe_code).strip()
-    target_resp = (
-        sb.table("Recipe")
-        .select("Recipe_Code, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g")
-        .eq("Recipe_Code", rc)
-        .execute()
+    dish = _load_dishes(sb, [rc]).get(rc)
+    if dish is None or not dish.category:
+        return None, None
+    return dish, _planned_budget(dish, quantity)
+
+
+def _item(dish: Dish, quantity: float) -> RecipeWithQty:
+    """`quantity` is a proportion; the item carries the absolute amount."""
+    return RecipeWithQty(
+        recipe_code=dish.code,
+        recipe_name=dish.name,
+        quantity=dish.amount(quantity),
+        unit=dish.unit,
+        gl=round(dish.gl * quantity, 2),
     )
-    if not target_resp.data:
-        return None, None
-
-    row0 = target_resp.data[0]
-    subcat = row0.get("Recipe_Category", "")
-    if not subcat:
-        return None, None
-
-    base_gl_original = _compute_gl_map(sb, [row0]).get(rc, 0.0)
-    original_portion = _fetch_portion_map(sb, [rc]).get(rc)
-    original_proportion = (quantity / original_portion) if original_portion and original_portion > 0 else quantity
-    return base_gl_original * original_proportion, subcat
 
 
-def _rank_candidates(sb, candidates: list[dict], original_gl: float) -> list[RecipeWithQty]:
+def _rank_candidates(sb, candidates: list[dict], budget: Budget) -> list[Dish]:
     """
-    Given a pool of Recipe rows and a target original_gl, score each candidate
-    at whichever of VALID_QUANTITIES (as a proportion of its own full portion)
-    has the lowest GL among quantities that don't exceed original_gl by more
-    than the tolerance — lower GL than the original is always fine (no lower
-    bound, lower is better), only exceeding the original is restricted to a
-    ±_GL_TOLERANCE band above it. Ranks candidates by that chosen GL
-    (ascending — lowest first), returns the top 3 with quantity expressed as
-    an absolute amount (via RecipeTagging.Portion).
-
-    Uses the same one-sided band request_on_demand_replacement's confirmation
-    step (_best_qty_combo) requires, and searches the same VALID_QUANTITIES
-    set (not a wider one) — so every suggestion returned here is guaranteed to
-    actually be confirmable via a subsequent swap request. A candidate with no
-    quantity landing in-band (i.e. every quantity overshoots original_gl by
-    more than tolerance) is excluded entirely.
+    Up to 3 of the candidate Recipe rows that can be swapped in within `budget`,
+    each judged at the quantity choose_portions would give it, lowest GL first.
+    A candidate whose smallest quantity is already over is left out.
     """
     if not candidates:
         return []
-
-    cand_codes = [row["Recipe_Code"] for row in candidates]
-
-    # Pick up Description (the recipe's real portion unit, e.g. "2 pieces", "1 cup"
-    # — same column services/recall.py uses) and Portion (to convert the chosen
-    # proportion back into an absolute quantity) in one batch.
-    tag_resp = (
-        sb.table("RecipeTagging")
-        .select("Recipe_Code, Description, Portion")
-        .in_("Recipe_Code", cand_codes)
-        .execute()
-    )
-    desc_map = {
-        row["Recipe_Code"]: str(row["Description"]).strip()
-        for row in (tag_resp.data or [])
-        if row.get("Description") and str(row["Description"]).strip().lower() not in ("nan", "none", "")
-    }
-    cand_portion_map = {
-        row["Recipe_Code"]: float(row["Portion"])
-        for row in (tag_resp.data or [])
-        if row.get("Portion") is not None
-    }
-
-    gl_map = _compute_gl_map(sb, candidates)
-
-    tolerance = max(_GL_FLOOR, original_gl * _GL_TOLERANCE)
-    hi = original_gl + tolerance  # no lower bound — any GL <= original_gl is in-band
-
-    scored: list[dict] = []
-    for row in candidates:
-        code = str(row["Recipe_Code"])
-        base_gl = gl_map.get(code, 0.0)
-
-        best_q = None
-        best_gl = float("inf")
-        for q in VALID_QUANTITIES:
-            gl_at_q = base_gl * q
-            if gl_at_q > hi:
-                continue
-            if gl_at_q < best_gl:
-                best_gl = gl_at_q
-                best_q = q
-
-        if best_q is None:
-            continue  # no confirmable quantity for this candidate — exclude it
-
-        portion = cand_portion_map.get(code)
-        abs_quantity = round(best_q * portion, 1) if portion else best_q
-
-        scored.append({
-            "recipe_code": code,
-            "recipe_name": row.get("Recipe_Name") or "",
-            "quantity": abs_quantity,
-            "unit": desc_map.get(code, "serving"),
-            "gl": round(best_gl, 2),
-        })
-
-    scored.sort(key=lambda s: s["gl"])
-
-    return [
-        RecipeWithQty(
-            recipe_code=s["recipe_code"],
-            recipe_name=s["recipe_name"],
-            quantity=s["quantity"],
-            unit=s["unit"],
-            gl=s["gl"],
-        )
-        for s in scored[:3]
-    ]
+    dishes = _load_dishes(sb, [row["Recipe_Code"] for row in candidates], candidates)
+    scored = []
+    for dish in dishes.values():
+        quantities = choose_portions([dish], budget)
+        if quantities:
+            scored.append((dish.gl * quantities[0], distance([dish], quantities, budget), dish.code, dish))
+    return [s[-1] for s in sorted(scored, key=lambda s: s[:3])[:3]]
 
 
 def _rank_alternatives_for_recipe(
     sb, recipe_code: str, quantity: float, eligible_codes: set[str]
-) -> tuple[Optional[float], Optional[str], list[RecipeWithQty]]:
+) -> tuple[Optional[Budget], Optional[str], list[Dish]]:
     """
     "Same_category" group: up to 3 alternatives sharing the same
     Recipe_Category as recipe_code, ranked via _rank_candidates.
@@ -548,17 +506,18 @@ def _rank_alternatives_for_recipe(
     _fetch_eligible_codes) so suggestions stay within the same pool the plan
     itself was built from.
 
-    Returns (original_gl, subcat, alternatives) — original_gl/subcat are None
-    if the recipe or its subcategory couldn't be resolved.
+    Returns (budget, subcat, alternatives) — budget/subcat are None if the
+    recipe or its subcategory couldn't be resolved.
     """
     rc = str(recipe_code).strip()
-    original_gl, subcat = _resolve_original_gl(sb, rc, quantity)
-    if original_gl is None:
+    original, budget = _resolve_original(sb, rc, quantity)
+    if original is None:
         return None, None, []
+    subcat = original.category
 
     candidate_resp = (
         sb.table("Recipe")
-        .select("Recipe_Code, Recipe_Name, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g")
+        .select(_RECIPE_COLUMNS)
         .eq("Recipe_Category", subcat)
         .neq("Recipe_Code", rc)
         .in_("Recipe_Code", list(eligible_codes))
@@ -566,7 +525,7 @@ def _rank_alternatives_for_recipe(
         .execute()
     )
     candidates = candidate_resp.data or []
-    return original_gl, subcat, _rank_candidates(sb, candidates, original_gl)
+    return budget, subcat, _rank_candidates(sb, candidates, budget)
 
 
 def _split_codes(value) -> list[str]:
@@ -689,9 +648,9 @@ def _new_mapping_subcategories(sb, target_subcat: str, companion_subcats: set[st
 
 
 def _rank_new_mapping_for_recipe(
-    sb, recipe_code: str, original_gl: float, target_subcat: str, user_id: str, date: str, meal_slot: MealSlot,
+    sb, recipe_code: str, budget: Budget, target_subcat: str, user_id: str, date: str, meal_slot: MealSlot,
     eligible_codes: set[str],
-) -> list[RecipeWithQty]:
+) -> list[Dish]:
     """
     "New_mapping" group: up to 3 alternatives from subcategories that pair
     with whatever else is already planned in this meal (via
@@ -713,7 +672,7 @@ def _rank_new_mapping_for_recipe(
 
     candidate_resp = (
         sb.table("Recipe")
-        .select("Recipe_Code, Recipe_Name, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g")
+        .select(_RECIPE_COLUMNS)
         .in_("Recipe_Category", list(candidate_subcats))
         .neq("Recipe_Code", rc)
         .in_("Recipe_Code", list(eligible_codes))
@@ -721,7 +680,7 @@ def _rank_new_mapping_for_recipe(
         .execute()
     )
     candidates = candidate_resp.data or []
-    return _rank_candidates(sb, candidates, original_gl)
+    return _rank_candidates(sb, candidates, budget)
 
 
 def _fetch_current_quantities(
@@ -815,44 +774,52 @@ def get_preapproved_replacements(
             )
             resolved_quantities.append(1.0)
 
-    eligible_codes = _fetch_eligible_codes(sb, user_id)
+    _, slot_rows = _fetch_slot_gl(sb, user_id, date, meal_slot)
+    in_meal = {str(r.get("Food_Name_desc") or "").strip().upper() for r in slot_rows}
+    eligible_codes = _fetch_eligible_codes(sb, user_id) - in_meal
     outside_food_codes = _fetch_outside_food_flags(sb, user_id, date, meal_slot, recipe_codes)
 
-    per_recipe_same_category: list[list[RecipeWithQty]] = []
-    per_recipe_new_mapping: list[list[RecipeWithQty]] = []
+    per_recipe_same_category: list[tuple[list[Dish], Budget]] = []
+    per_recipe_new_mapping: list[tuple[list[Dish], Budget]] = []
     total_original_gl = 0.0
     any_valid = False
 
     for rc, qty in zip(recipe_codes, resolved_quantities):
         if rc in outside_food_codes:
             # Already an outside-food dish -- zero alternatives, no swap offered.
-            original_gl, _subcat = _resolve_original_gl(sb, rc, qty)
-            if original_gl is None:
+            original, budget = _resolve_original(sb, rc, qty)
+            if original is None:
                 continue
             any_valid = True
-            total_original_gl += original_gl
-            per_recipe_same_category.append([])
-            per_recipe_new_mapping.append([])
+            total_original_gl += budget.gl
             continue
 
-        original_gl, subcat, same_cat_alts = _rank_alternatives_for_recipe(sb, rc, qty, eligible_codes)
-        if original_gl is None:
+        budget, subcat, same_cat_alts = _rank_alternatives_for_recipe(sb, rc, qty, eligible_codes)
+        if budget is None:
             continue
         any_valid = True
-        total_original_gl += original_gl
-        per_recipe_same_category.append(same_cat_alts)
+        total_original_gl += budget.gl
+        per_recipe_same_category.append((same_cat_alts, budget))
 
         new_mapping_alts = _rank_new_mapping_for_recipe(
-            sb, rc, original_gl, subcat, user_id, date, meal_slot, eligible_codes
+            sb, rc, budget, subcat, user_id, date, meal_slot, eligible_codes
         )
-        per_recipe_new_mapping.append(new_mapping_alts)
+        per_recipe_new_mapping.append((new_mapping_alts, budget))
 
-    def _transpose(per_recipe: list[list[RecipeWithQty]]) -> list[list[RecipeWithQty]]:
+    def _transpose(per_recipe: list[tuple[list[Dish], Budget]]) -> list[list[RecipeWithQty]]:
+        # A combination is judged as a whole, the way the swap request judges it.
         result: list[list[RecipeWithQty]] = []
         for i in range(3):
-            combo = [alts[i] for alts in per_recipe if i < len(alts)]
-            if combo:
-                result.append(combo)
+            picks: dict[str, Dish] = {}
+            budget = Budget()
+            for alts, original in per_recipe:
+                if i < len(alts):
+                    picks.setdefault(alts[i].code, alts[i])
+                    budget += original
+            dishes = list(picks.values())
+            quantities = choose_portions(dishes, budget)
+            if quantities:
+                result.append([_item(d, q) for d, q in zip(dishes, quantities)])
         return result
 
     return ReplacementsResponse(
@@ -865,6 +832,273 @@ def get_preapproved_replacements(
     )
 
 
+# ─── A swap the participant asks for ──────────────────────────────────────────
+
+@dataclass
+class _Swap:
+    """A requested swap checked against the meal. `reason` says why it cannot be done."""
+    reason: Optional[str] = None
+    message: Optional[str] = None
+    requested: list[Dish] = field(default_factory=list)
+    quantities: list[float] = field(default_factory=list)   # proportions, one per requested dish
+    replaced: list[Dish] = field(default_factory=list)      # planned dishes that would go
+    replaced_set: set = field(default_factory=set)
+    budget: Budget = field(default_factory=Budget)
+    forbidden: set = field(default_factory=set)             # requested codes they must not eat
+    kept: set = field(default_factory=set)                  # planned codes that stay
+    slot_gl: float = 0.0
+    slot_rows: list = field(default_factory=list)
+
+    def refuse(self, reason: str, message: Optional[str] = None) -> "_Swap":
+        self.reason, self.message = reason, message or MESSAGES[reason]
+        return self
+
+
+def _forbidden_codes(sb, user_id: str, codes: list[str]) -> tuple[set[str], set[str], str]:
+    """Of `codes`: those against the participant's diet, those with an allergen,
+    and the diet type."""
+    profile = build_profile(user_id) or {}
+    diet_type = (profile.get("diet_type") or "").strip().lower()
+    against_diet: set[str] = set()
+    allowed = _fetch_diet_allowed_codes(sb, diet_type)
+    if allowed is not None:
+        against_diet = {c for c in codes if c.upper() not in allowed}
+    elif diet_type == "non-veg":
+        excluded = get_recipes_excluded_by_nonveg_types(profile.get("non_veg_types"))
+        against_diet = {c for c in codes if c.upper() in excluded}
+    allergens = _fetch_allergen_codes(sb, user_id)
+    return against_diet, {c for c in codes if c.upper() in allergens}, diet_type
+
+
+def _check_swap(
+    sb, user_id: str, date: str, meal_slot: MealSlot, recipe_codes: List[str],
+    original_recipe_codes: List[str] | None,
+) -> _Swap:
+    swap = _Swap()
+    codes = list(dict.fromkeys(str(c).strip() for c in recipe_codes))
+    if len(codes) > MAX_DISHES:
+        return swap.refuse("too_many_dishes")
+
+    swap.slot_gl, swap.slot_rows = _fetch_slot_gl(sb, user_id, date, meal_slot)
+    if not swap.slot_rows:
+        return swap.refuse("no_meal")
+    in_meal = {str(r.get("Food_Name_desc") or "") for r in swap.slot_rows} - {""}
+    swap.replaced_set = set(original_recipe_codes) if original_recipe_codes else in_meal
+    if not swap.replaced_set <= in_meal:
+        return swap.refuse("original_not_found")
+    # The row's own stamp: a code can be both a planned dish and an eating-out one.
+    if any(
+        r.get("is_outside_food") and str(r.get("Food_Name_desc") or "") in swap.replaced_set
+        for r in swap.slot_rows
+    ):
+        return swap.refuse("outside_food")
+    swap.kept = in_meal - swap.replaced_set
+
+    dishes = _load_dishes(sb, codes + sorted(swap.replaced_set))
+    swap.requested = [dishes[c] for c in codes if c in dishes]
+    swap.replaced = [dishes[c] for c in sorted(swap.replaced_set) if c in dishes]
+    for row in swap.slot_rows:
+        code = str(row.get("Food_Name_desc") or "")
+        if code in swap.replaced_set and code in dishes:
+            swap.budget += _planned_budget(dishes[code], float(row.get("Food_Qty") or 1.0))
+
+    against_diet, allergic, diet_type = _forbidden_codes(sb, user_id, codes)
+    swap.forbidden = against_diet | allergic
+    if len(swap.requested) < len(codes):
+        return swap.refuse("unknown_dish")
+
+    def names(which: set) -> list[str]:
+        return [d.name for d in swap.requested if d.code in which]
+
+    if against_diet:
+        return swap.refuse("diet", diet_message(names(against_diet), diet_type))
+    if allergic:
+        return swap.refuse("allergy", allergy_message(names(allergic)))
+    if swap.kept & set(codes):
+        return swap.refuse("already_in_meal", already_in_meal_message(names(swap.kept)))
+
+    quantities = choose_portions(swap.requested, swap.budget)
+    if quantities is None:
+        return swap.refuse("over_budget", over_budget_message(swap.requested, swap.budget))
+    swap.quantities = quantities
+    return swap
+
+
+def _substitutes(base: list[Dish], i: int, pool: list[Dish], budget: Budget) -> list[tuple]:
+    """(distance, dishes, quantities) for `base` with dish i changed for one of
+    the same kind, the closest to the budget first."""
+    target = base[i]
+    others = base[:i] + base[i + 1:]
+    taken = {d.code for d in others}
+    near = [
+        d for d in pool
+        if d.category == target.category and d.code not in taken
+        and not over_limits([*others, d], [VALID_QUANTITIES[0]] * len(base), budget)
+    ]
+    near.sort(key=lambda d: (abs(d.kcal - target.kcal) + abs(d.gl - target.gl), d.code))
+    found = []
+    for dish in near[:20]:
+        dishes = base[:i] + [dish] + base[i + 1:]
+        quantities = choose_portions(dishes, budget)
+        if quantities:
+            found.append((distance(dishes, quantities, budget), dishes, quantities))
+    return sorted(found, key=lambda f: (f[0], f[1][i].code))
+
+
+def _alternatives(sb, user_id: str, swap: _Swap) -> list[SwapAlternative]:
+    """Combinations that would be accepted: what they asked for with one dish
+    changed, then fewer of those dishes, then the planned meal with one dish changed."""
+    categories = sorted({d.category for d in swap.requested + swap.replaced if d.category})
+    if not categories:
+        return []
+    eligible = _fetch_eligible_codes(sb, user_id)
+    used = {d.code for d in swap.requested + swap.replaced} | swap.kept
+    rows = [
+        r for r in fetch_all_rows(lambda: (
+            sb.table("Recipe").select(_RECIPE_COLUMNS).in_("Recipe_Category", categories).order("Recipe_Code")
+        ))
+        if str(r["Recipe_Code"]).strip().upper() in eligible and str(r["Recipe_Code"]) not in used
+    ]
+    pool = [d for d in _load_dishes(sb, [r["Recipe_Code"] for r in rows], rows).values() if d.has_energy]
+
+    options: list[SwapAlternative] = []
+    seen = {frozenset(d.code for d in swap.replaced)}   # what they already have
+
+    def add(dishes: list[Dish], quantities: Optional[list[float]]) -> None:
+        key = frozenset(d.code for d in dishes)
+        if not quantities or key in seen or len(options) >= _MAX_ALTERNATIVES:
+            return
+        if key & (swap.forbidden | swap.kept):
+            return
+        seen.add(key)
+        gl, kcal = totals(dishes, quantities)
+        options.append(SwapAlternative(
+            text=combination_text(dishes, quantities),
+            items=[_swap_item(d, q) for d, q in zip(dishes, quantities)],
+            gl=round(gl, 2),
+            energy_kcal=round(kcal, 1),
+        ))
+
+    asked = swap.requested
+    for i in range(len(asked)):
+        for _, dishes, quantities in _substitutes(asked, i, pool, swap.budget):
+            if not {d.code for d in dishes} & (swap.forbidden | swap.kept):
+                add(dishes, quantities)
+                break
+    if len(asked) > 1:
+        for i in range(len(asked)):
+            fewer = asked[:i] + asked[i + 1:]
+            add(fewer, choose_portions(fewer, swap.budget))
+    planned = [_substitutes(swap.replaced, i, pool, swap.budget) for i in range(len(swap.replaced))]
+    for rank in range(_MAX_ALTERNATIVES):
+        for found in planned:
+            if rank < len(found):
+                add(*found[rank][1:])
+    return options
+
+
+def _replace_rows(sb, table: str, old_pkeys: list, new_rows: list[dict]) -> None:
+    """Add the new rows before removing the old, so a failure leaves the meal as
+    it was. Raises when the change could not be made."""
+    inserted = sb.table(table).insert(new_rows).execute().data or []
+    if not old_pkeys:
+        return
+    try:
+        sb.table(table).delete().in_("Pkey", old_pkeys).execute()
+    except Exception:
+        added = [r["Pkey"] for r in inserted if r.get("Pkey") is not None]
+        if added:
+            sb.table(table).delete().in_("Pkey", added).execute()
+        raise
+
+
+def _save_swap(
+    sb, user_id: str, date: str, meal_slot: MealSlot, swap: _Swap, whole_slot: bool
+) -> bool:
+    timings = SLOT_TO_TIMINGS[meal_slot]
+    first = swap.slot_rows[0]
+    plan_id = first.get("plan_id")
+    pairs = list(zip(swap.requested, swap.quantities))
+    old_pkeys = [
+        r["Pkey"] for r in swap.slot_rows
+        if whole_slot or str(r.get("Food_Name_desc") or "") in swap.replaced_set
+    ]
+
+    try:
+        _replace_rows(sb, "Recommendation", old_pkeys, [
+            {
+                "user_id": user_id,
+                "plan_id": plan_id,
+                "onboarding_id": first.get("onboarding_id"),
+                "WeekNo": first.get("WeekNo"),
+                "Date": date,
+                "Timings": timings,
+                "Food_Name": dish.name,
+                "Food_Name_desc": dish.code,
+                # The absolute amount in the recipe's own unit, as plan-generated
+                # rows store it (_fetch_slot_gl and the KPIs read it that way).
+                "Food_Qty": dish.amount(q),
+                "R_desc": dish.unit,
+                "Energy_kcal": round(q * dish.kcal, 1),
+            }
+            for dish, q in pairs
+        ])
+    except Exception:
+        logger.exception("Could not save swap for user_id=%s on %s %s", user_id, date, timings)
+        return False
+
+    # FinalSummary mirrors the meal for GET /plan/daily (GL and weight). The meal
+    # itself is saved by now. RecommendationsBackup stays as the original plan.
+    if not plan_id:
+        return True
+    try:
+        old_summary = (
+            sb.table("FinalSummary").select("Pkey")
+            .eq("user_id", user_id).eq("plan_id", plan_id).eq("Date", date).eq("Meal_Time", timings)
+            .in_("Recipe_Code", list(swap.replaced_set))
+            .execute()
+        ).data or []
+        _replace_rows(sb, "FinalSummary", [r["Pkey"] for r in old_summary], [
+            {
+                "plan_id": plan_id,
+                "user_id": user_id,
+                "Date": date,
+                "Meal_Time": timings,
+                "Recipe_Code": dish.code,
+                "Recipe_Name": dish.name,
+                "Optimal_proportion": q,
+                "Recipe_weight_optimal_g": round(dish.weight_g * q, 2) if dish.weight_g else None,
+                "Energy_ENERC_Kcal": round(q * dish.kcal, 1),
+                "GL": round(q * dish.gl, 2),
+            }
+            for dish, q in pairs
+        ])
+        # One total for the slot on every row, whichever a reader picks first.
+        new_meal_gl = round(swap.slot_gl - swap.budget.gl + totals(swap.requested, swap.quantities)[0], 2)
+        sb.table("FinalSummary").update({"Meal_GL": new_meal_gl}).eq("user_id", user_id).eq(
+            "plan_id", plan_id
+        ).eq("Date", date).eq("Meal_Time", timings).execute()
+    except Exception:
+        logger.exception("Could not update FinalSummary for swap, user_id=%s", user_id)
+    return True
+
+
+def _make_swap(
+    sb, user_id: str, date: str, meal_slot: MealSlot, recipe_codes: List[str],
+    original_recipe_codes: List[str] | None,
+) -> _Swap:
+    swap = _check_swap(sb, user_id, date, meal_slot, recipe_codes, original_recipe_codes)
+    if swap.reason is None and not _save_swap(
+        sb, user_id, date, meal_slot, swap, whole_slot=not original_recipe_codes
+    ):
+        swap.refuse("save_failed")
+    logger.info(
+        "swap user_id=%s %s %s requested=%s: %s",
+        user_id, date, meal_slot.value, recipe_codes, swap.reason or "saved",
+    )
+    return swap
+
+
 def request_on_demand_replacement(
     user_id: str,
     date: str,
@@ -873,249 +1107,52 @@ def request_on_demand_replacement(
     original_recipe_codes: List[str] | None = None,
 ) -> OnDemandReplacementResponse:
     """
-    Validate proposed recipe codes, find the quantity combination closest to the
-    current slot's GL within ±20%, and write it to the Recommendation table.
-    Rejects if no valid quantity combination exists.
+    v1: swap in the requested recipes if some quantities of them stay within the
+    calorie and GL budget of the dishes they replace, and write the meal.
 
-    recipe_codes / original_recipe_codes may each be a single code (swapping one
-    dish) or several (swapping a whole combination) — the GL target and quantity
-    search are identical either way.
+    original_recipe_codes names the dishes to replace; without it the whole slot
+    is replaced. Quantities in the answer are proportions of a portion.
+    """
+    swap = _make_swap(get_supabase(), user_id, date, meal_slot, recipe_codes, original_recipe_codes)
+    if swap.reason:
+        return OnDemandReplacementResponse(possible=False)
+    return OnDemandReplacementResponse(possible=True, combination=[
+        RecipeWithQty(
+            recipe_code=d.code, recipe_name=d.name, quantity=q, unit=d.unit, gl=round(d.gl * q, 2)
+        )
+        for d, q in zip(swap.requested, swap.quantities)
+    ])
+
+
+def _swap_item(dish: Dish, quantity: float) -> SwapItem:
+    return SwapItem(
+        **_item(dish, quantity).model_dump(),
+        energy_kcal=round(dish.kcal * quantity, 1) if dish.has_energy else None,
+    )
+
+
+def request_swap(
+    user_id: str,
+    date: str,
+    meal_slot: MealSlot,
+    recipe_codes: List[str],
+    original_recipe_codes: List[str] | None = None,
+) -> SwapResponse:
+    """
+    v2: the same swap, with absolute quantities, and when it cannot be done, why
+    in words a participant can read and what would be accepted instead.
     """
     sb = get_supabase()
-
-    # Fetch nutritional data for proposed recipes (need GL + energy)
-    recipe_resp = (
-        sb.table("Recipe")
-        .select("Recipe_Code, Recipe_Name, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g, Energy_ENERC_KJ")
-        .in_("Recipe_Code", recipe_codes)
-        .execute()
-    )
-    found = recipe_resp.data or []
-    found_map = {str(r["Recipe_Code"]): r for r in found}
-
-    logger.info("on_demand: requested=%s found=%s", recipe_codes, list(found_map.keys()))
-
-    if len(found) < len(recipe_codes):
-        missing = [rc for rc in recipe_codes if rc not in found_map]
-        logger.info("on_demand: possible=False — recipes not found: %s", missing)
-        return OnDemandReplacementResponse(possible=False)
-
-    # Pick up Description/Portion/"Portion weight (g)" here (the recipe's real portion
-    # unit e.g. "2 pieces", plus what's needed to convert the chosen proportion into an
-    # absolute Food_Qty and a Recipe_weight_optimal_g — same columns services/recall.py
-    # and plan generation use).
-    # No meal-slot tag check — that tag is inconsistently populated in RecipeTagging
-    # (e.g. some egg dishes are tagged for no slot at all) and would otherwise reject
-    # valid same-subcategory swaps.
-    tag_resp = (
-        sb.table("RecipeTagging")
-        .select("Recipe_Code, Description, Portion, \"Portion weight (g)\"")
-        .in_("Recipe_Code", recipe_codes)
-        .execute()
-    )
-    desc_map = {
-        row["Recipe_Code"]: str(row["Description"]).strip()
-        for row in (tag_resp.data or [])
-        if row.get("Description") and str(row["Description"]).strip().lower() not in ("nan", "none", "")
-    }
-    portion_map = {
-        row["Recipe_Code"]: float(row["Portion"])
-        for row in (tag_resp.data or [])
-        if row.get("Portion") is not None
-    }
-    portion_weight_map = {
-        row["Recipe_Code"]: row.get("Portion weight (g)")
-        for row in (tag_resp.data or [])
-    }
-
-    # Fetch current slot rows for plan metadata (plan_id, WeekNo etc.) and original recipes' GL
-    original_slot_total_gl, all_slot_rows = _fetch_slot_gl(sb, user_id, date, meal_slot)
-
-    # Determine which recipes are being replaced and compute their current GL as the target
-    replaced_set = set(original_recipe_codes) if original_recipe_codes else {
-        str(r.get("Food_Name_desc") or "") for r in all_slot_rows if r.get("Food_Name_desc")
-    }
-
-    # Rows actually stamped is_outside_food=true (written by an outside-food
-    # swap) among those being replaced -- checking the row's own stamp, not
-    # whether its code also happens to appear in cuisine_dishes, since a code
-    # can legitimately be both a normal LP-planned dish and a listed
-    # outside-food option.
-    outside_food_codes = {
-        str(r.get("Food_Name_desc") or "") for r in all_slot_rows
-        if r.get("is_outside_food") and str(r.get("Food_Name_desc") or "") in replaced_set
-    }
-    if outside_food_codes:
-        logger.info(
-            "on_demand: possible=False — %s are outside-food dishes, not swappable",
-            outside_food_codes,
+    swap = _make_swap(sb, user_id, date, meal_slot, recipe_codes, original_recipe_codes)
+    if swap.reason is None:
+        return SwapResponse(
+            possible=True,
+            combination=[_swap_item(d, q) for d, q in zip(swap.requested, swap.quantities)],
         )
-        return OnDemandReplacementResponse(possible=False)
-
-    # Compute target GL from the original recipes being replaced (at their current plan quantities)
-    original_codes_in_plan = [
-        str(r.get("Food_Name_desc") or "") for r in all_slot_rows
-        if r.get("Food_Name_desc") and str(r["Food_Name_desc"]) in replaced_set
-    ]
-    target_gl = 0.0
-    if original_codes_in_plan:
-        orig_recipe_rows = (
-            sb.table("Recipe")
-            .select("Recipe_Code, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g")
-            .in_("Recipe_Code", original_codes_in_plan)
-            .execute()
-        ).data or []
-        orig_gl_map = _compute_gl_map(sb, orig_recipe_rows)
-        orig_qty_map = {
-            str(r["Food_Name_desc"]): float(r.get("Food_Qty") or 1.0)
-            for r in all_slot_rows if str(r.get("Food_Name_desc") or "") in replaced_set
-        }
-        # Food_Qty is an absolute quantity (e.g. "4.2 cups") — divide by the
-        # original recipe's Portion to recover the proportion orig_gl_map's
-        # full-portion GL needs to be scaled by (same fix as _fetch_slot_gl).
-        orig_portion_map = _fetch_portion_map(sb, original_codes_in_plan)
-
-        def _orig_proportion(rc: str) -> float:
-            qty = orig_qty_map.get(rc, 1.0)
-            portion = orig_portion_map.get(rc)
-            return (qty / portion) if portion and portion > 0 else qty
-
-        target_gl = sum(orig_gl_map.get(rc, 0.0) * _orig_proportion(rc) for rc in original_codes_in_plan)
-
-    logger.info("on_demand: target_gl=%.2f (GL of recipes being replaced)", target_gl)
-
-    # Compute per-unit GL for each proposed recipe
-    gl_map = _compute_gl_map(sb, found)
-    gl_per_recipe = [gl_map.get(str(rc), 0.0) for rc in recipe_codes]
-
-    # Find the quantity combo whose GL is closest to target_gl and within ±20% band
-    # fixed_gl=0: we compare proposed GL directly against the replaced recipes' GL
-    best_qtys = _best_qty_combo(gl_per_recipe, target_gl, fixed_gl=0.0)
-    if best_qtys is None:
-        logger.info("on_demand: possible=False — no quantity combo within ±20%% GL band (target=%.2f)", target_gl)
-        return OnDemandReplacementResponse(possible=False)
-
-    logger.info("on_demand: accepted qtys=%s", best_qtys)
-
-    combination: list[RecipeWithQty] = []
-    energy_by_code: dict[str, float] = {}
-    for rc, qty in zip(recipe_codes, best_qtys):
-        row = found_map[rc]
-        base_kj = float(row.get("Energy_ENERC_KJ") or 0)
-        base_kcal = (base_kj / 4.184) if base_kj > 0 else 100.0
-        energy_by_code[rc] = round(qty * base_kcal, 1)
-        combination.append(
-            RecipeWithQty(
-                recipe_code=rc,
-                recipe_name=str(row.get("Recipe_Name") or ""),
-                quantity=qty,
-                unit=desc_map.get(rc, "serving"),
-                gl=round(gl_map.get(rc, 0.0) * qty, 2),
-            )
-        )
-
-    # Update Recommendation table — reuse slot rows already fetched above
-    try:
-        timings = SLOT_TO_TIMINGS[meal_slot]
-
-        existing_plan_id: str | None = all_slot_rows[0].get("plan_id") if all_slot_rows else None
-        existing_week_no: int | None = all_slot_rows[0].get("WeekNo") if all_slot_rows else None
-        existing_onboarding_id: str | None = all_slot_rows[0].get("onboarding_id") if all_slot_rows else None
-
-        if original_recipe_codes:
-            # Only delete the specific recipes being replaced, leave the rest of the combo intact
-            pkeys_to_delete = [
-                r["Pkey"] for r in all_slot_rows
-                if r.get("Food_Name_desc") in original_recipe_codes
-            ]
-        else:
-            # No original specified — replace the entire slot (legacy behaviour)
-            pkeys_to_delete = [r["Pkey"] for r in all_slot_rows]
-
-        if pkeys_to_delete:
-            sb.table("Recommendation").delete().in_("Pkey", pkeys_to_delete).execute()
-
-        sb.table("Recommendation").insert(
-            [
-                {
-                    "user_id": user_id,
-                    "plan_id": existing_plan_id,
-                    "onboarding_id": existing_onboarding_id,
-                    "WeekNo": existing_week_no,
-                    "Date": date,
-                    "Timings": timings,
-                    "Food_Name": item.recipe_name,
-                    "Food_Name_desc": item.recipe_code,
-                    # item.quantity is a proportion (0.5/1/1.5/2 of a full portion);
-                    # store the absolute quantity in the recipe's own portion unit
-                    # (e.g. "4.2 cups"), same convention write_recommendations uses
-                    # for plan-generated rows, so Food_Qty means the same thing
-                    # everywhere it's read (_fetch_slot_gl, KPI planned-GL trend, etc.)
-                    "Food_Qty": (
-                        round(item.quantity * portion_map[item.recipe_code], 1)
-                        if item.recipe_code in portion_map
-                        else item.quantity
-                    ),
-                    "R_desc": desc_map.get(item.recipe_code, "serving"),
-                    "Energy_kcal": energy_by_code.get(item.recipe_code),
-                }
-                for item in combination
-            ]
-        ).execute()
-    except Exception as exc:
-        logger.warning("Could not update Recommendation for on-demand replacement: %s", exc)
-
-    # Keep FinalSummary in sync (GET /plan/daily reads GL and Recipe_weight_optimal_g
-    # from there) — RecommendationsBackup is intentionally left untouched, it's an
-    # immutable snapshot of the original plan and stays that way.
-    try:
-        if existing_plan_id:
-            # Drop stale rows for the recipes being replaced
-            sb.table("FinalSummary").delete().eq("user_id", user_id).eq(
-                "plan_id", existing_plan_id
-            ).eq("Date", date).eq("Meal_Time", timings).in_(
-                "Recipe_Code", list(replaced_set)
-            ).execute()
-
-            # item.quantity IS the proportion here (same convention _compute_gl_map
-            # uses — GL = base_gl * qty, no separate division by Portion), so it
-            # plays the same role as "Optimal proportion"/Serving in plan generation.
-            # portion_weight_map was already fetched above (alongside desc_map/portion_map).
-            sb.table("FinalSummary").insert(
-                [
-                    {
-                        "plan_id": existing_plan_id,
-                        "user_id": user_id,
-                        "Date": date,
-                        "Meal_Time": timings,
-                        "Recipe_Code": item.recipe_code,
-                        "Recipe_Name": item.recipe_name,
-                        "Optimal_proportion": item.quantity,
-                        "Recipe_weight_optimal_g": (
-                            round(float(portion_weight_map[item.recipe_code]) * item.quantity, 2)
-                            if portion_weight_map.get(item.recipe_code) is not None
-                            else None
-                        ),
-                        "Energy_ENERC_Kcal": energy_by_code.get(item.recipe_code),
-                        "GL": item.gl,
-                    }
-                    for item in combination
-                ]
-            ).execute()
-
-            # Recompute this slot's total GL (untouched recipes' contribution +
-            # the new combination's) and sync it onto every row in the slot, so
-            # Meal_GL stays correct regardless of which row a reader picks first.
-            new_meal_gl = round(
-                (original_slot_total_gl - target_gl) + sum(item.gl or 0.0 for item in combination),
-                2,
-            )
-            sb.table("FinalSummary").update({"Meal_GL": new_meal_gl}).eq(
-                "user_id", user_id
-            ).eq("plan_id", existing_plan_id).eq("Date", date).eq(
-                "Meal_Time", timings
-            ).execute()
-    except Exception as exc:
-        logger.warning("Could not update FinalSummary for on-demand replacement: %s", exc)
-
-    return OnDemandReplacementResponse(possible=True, combination=combination)
+    alternatives: list[SwapAlternative] = []
+    if swap.reason in ("over_budget", "diet", "allergy", "already_in_meal", "unknown_dish"):
+        try:
+            alternatives = _alternatives(sb, user_id, swap)
+        except Exception:
+            logger.exception("Could not work out swap alternatives for user_id=%s", user_id)
+    return SwapResponse(possible=False, reason=swap.reason, message=swap.message, alternatives=alternatives)

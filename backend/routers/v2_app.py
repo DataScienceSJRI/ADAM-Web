@@ -16,13 +16,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from core.auth import get_current_user
 from core.roles import require_admin, require_coordinator
 from core.supabase import get_supabase, fetch_all_rows
-from models.schemas import MealSlot
+from models.schemas import MealSlot, OnDemandReplacementRequest, SwapResponse
 from routers import daily as daily_v1
 from routers import recall as recall_v1
 from routers import recipes as recipes_v1
 from routers.v2_reading import reading_model
 from services import photo_meals, plan_log
-from services.replacement import _fetch_current_quantities
+from services.replacement import _fetch_current_quantities, request_swap
 
 router = APIRouter()
 
@@ -78,6 +78,22 @@ def _kcal_for_amount(facts: dict, code: str, quantity: Optional[float]) -> Optio
 
 
 # ─── Swaps ────────────────────────────────────────────────────────────────────
+
+@router.post("/plan/replacements/request", response_model=SwapResponse, tags=["plan"])
+def request_replacement_v2(
+    body: OnDemandReplacementRequest,
+    user_id: str = Depends(get_current_user),
+):
+    """v1's swap request. A refusal says why in `message` and lists swaps that
+    would be accepted; send an alternative's recipe codes back with the same
+    original_recipe_codes to make it."""
+    if not body.recipe_codes:
+        raise HTTPException(status_code=400, detail="recipe_codes must not be empty")
+    return request_swap(
+        user_id=user_id, date=body.date, meal_slot=body.meal_slot,
+        recipe_codes=body.recipe_codes, original_recipe_codes=body.original_recipe_codes,
+    )
+
 
 @router.get("/plan/replacements", tags=["plan"])
 def get_replacements_v2(

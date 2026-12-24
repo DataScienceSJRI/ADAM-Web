@@ -153,7 +153,7 @@ class OnDemandReplacementRequest(BaseModel):
     date: str
     meal_slot: MealSlot
     recipe_codes: List[str]
-    original_recipe_codes: Optional[List[str]] = None  # only these recipes are replaced; omitted/empty adds dishes
+    original_recipe_codes: Optional[List[str]] = None  # only these are replaced; omitted/empty replaces the whole slot
 
     model_config = {"json_schema_extra": {"example": {"date": "2026-05-22", "meal_slot": "breakfast", "recipe_codes": ["A001745"], "original_recipe_codes": ["A002798"]}}}
 
@@ -161,6 +161,27 @@ class OnDemandReplacementRequest(BaseModel):
 class OnDemandReplacementResponse(BaseModel):
     possible: bool
     combination: Optional[List[RecipeWithQty]] = None
+
+
+class SwapItem(RecipeWithQty):
+    energy_kcal: Optional[float] = None
+
+
+class SwapAlternative(BaseModel):
+    text: str                     # "0.5 cup of Rice and 1 cup of Dal"
+    items: List[SwapItem]
+    gl: float
+    energy_kcal: float
+
+
+class SwapResponse(BaseModel):
+    """/api/v2. Quantities are absolute amounts in `unit` (v1 answers with
+    proportions of a portion)."""
+    possible: bool
+    reason: Optional[str] = None      # short code; `message` is what to show
+    message: Optional[str] = None
+    combination: Optional[List[SwapItem]] = None
+    alternatives: List[SwapAlternative] = []
 
 
 class OutsideFoodDish(BaseModel):
