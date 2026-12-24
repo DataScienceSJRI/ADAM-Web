@@ -375,6 +375,9 @@ cmd_up() {
     say "Starting"
     compose up -d
     compose ps
+    say "Storage rules"
+    docker exec -i supabase-db psql -U supabase_admin -d postgres -Xq -v ON_ERROR_STOP=1 \
+        < "$MINI_DIR/storage_policies.sql"
 }
 
 cmd_seed() {
@@ -443,6 +446,24 @@ cmd_check() {
     code="$(status -X POST "$PUBLIC_URL/ADAM/api/v1/auth/login" -H 'Content-Type: application/json' \
         -d "{\"email\":\"${TEST_PARTICIPANT_ID:-TEST001}\",\"password\":\"${PARTICIPANT_DEFAULT_PASSWORD:-}\"}")"
     [ "$code" = 200 ] && pass "test participant can log in" || fail "test participant login" "$code"
+
+    # Uploads one tiny file the way the phone does, opens it by its link, removes it.
+    local token path secret
+    token="$(curl -s -m 30 -X POST "$PUBLIC_URL/ADAM/api/v1/auth/login" -H 'Content-Type: application/json' \
+        -d "{\"email\":\"${TEST_PARTICIPANT_ID:-TEST001}\",\"password\":\"${PARTICIPANT_DEFAULT_PASSWORD:-}\"}" |
+        sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p')"
+    path="meal-images/user/check/pre_$(date +%s).jpg"
+    code="$(status -X POST "$PUBLIC_URL/storage/v1/object/$path" -H "apikey: $publishable" \
+        -H "Authorization: Bearer $token" -H 'Content-Type: image/jpeg' --data-binary check)"
+    if [ "$code" = 200 ]; then
+        code="$(status "$PUBLIC_URL/storage/v1/object/public/$path")"
+        [ "$code" = 200 ] && pass "a meal photo uploads and opens by its link" || fail "meal photo link" "$code"
+        secret="$(sb SERVICE_ROLE_KEY)"
+        status -X DELETE "$PUBLIC_URL/storage/v1/object/$path" \
+            -H "apikey: $secret" -H "Authorization: Bearer $secret" >/dev/null
+    else
+        fail "meal photo upload" "$code"
+    fi
 
     [ "$fails" = 0 ] || die "$fails check(s) failed"
 }

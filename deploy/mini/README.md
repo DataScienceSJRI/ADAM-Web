@@ -79,6 +79,9 @@ contains participant data. The export takes the public schema (with row level
 security), storage rules, and rows from the reference tables listed in
 `mini.sh`. It prints which tables had rows exported: **read that list.**
 
+A `supabase db dump` file does not include storage rules. `mini.sh up` adds the
+one the app needs to upload meal photos (`storage_policies.sql`).
+
 ## 5. Start the apps and create test accounts
 
 ```sh
