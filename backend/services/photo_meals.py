@@ -41,6 +41,7 @@ _DUPLICATE = "23505"
 
 _EMPTY_ROW = {"Food_Name_desc": None, "R_desc": None, "Food_Qty": None, "Energy_Kcal": None, "GL": None}
 _PENDING_ROW = {**_EMPTY_ROW, "Food_Name": "Pending", "notes": "pending_review", "verified_by_coordinator": False}
+_NO_FOOD_ROW = {**_EMPTY_ROW, "Food_Name": "No food", "Energy_Kcal": 0, "GL": 0}
 _BASE_COLUMNS = "user_id, Date, Time, plan_id, meal_slot, image_url_pre, image_url_post, created_at"
 
 
@@ -619,8 +620,33 @@ def verify(recall_id: str, reviewed: Optional[str], reviewer: str) -> None:
         _update_review(sb, meal)
 
 
+def is_no_food(meal: dict) -> bool:
+    """Study staff found no food in the photo. Approving foods always lists at
+    least one, so an empty list means exactly this."""
+    return meal.get("match_status") == "verified" and meal.get("staff_items") == []
+
+
+def mark_no_food(recall_id: str, reviewer: str) -> None:
+    """The meal stays in the diet log and counts for nothing. The participant's
+    own list stays on PhotoMeal."""
+    with _LOCK:
+        sb = get_supabase()
+        meal = find(recall_id)
+        if not meal or meal["state"] != "active":
+            raise MealClosed()
+        fields = {
+            "staff_items": [], "match_status": "verified",
+            "verified_by": reviewer, "verified_at": _now(),
+        }
+        sb.table("PhotoMeal").update(fields).eq("recall_id", recall_id).execute()
+        meal.update(fields)
+        _write_rows(sb, meal, [_NO_FOOD_ROW], "verified", verified=True)
+        sb.table("DietRecallBuffer").delete().eq("ID", recall_id).execute()
+        _update_review(sb, meal)
+
+
 def discard(recall_id: str, state: str) -> None:
-    """Rejected or deleted: every row of the meal goes. The reading is kept."""
+    """Deleted: every row of the meal goes. The reading is kept."""
     with _LOCK:
         sb = get_supabase()
         meal = find(recall_id)
@@ -651,6 +677,7 @@ def detail(meal: dict) -> dict:
             "recall_id", "review_id", "state", "confirmed", "feedback", "match_status",
             "match_method", "matches", "staff_items", "verified_by", "verified_at",
         )},
+        "no_food": is_no_food(meal),
         "items": items,
         "recipes": recipe_facts(sb, codes),
         "reading": reading,

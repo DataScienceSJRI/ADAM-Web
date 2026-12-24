@@ -46,6 +46,7 @@ type Item = {
 export type PhotoMealDetail = {
   match_status: MatchStatus;
   confirmed: boolean;
+  no_food: boolean;
   feedback: string | null;
   items: Item[];
   matches: { item_id: string; recipe_code: string | null }[] | null;
@@ -70,7 +71,12 @@ export function ParticipantMeal({ meal, error }: { meal: PhotoMealDetail | null;
         </span>
       </div>
 
-      {meal.reading?.status === "failed" && (
+      {meal.no_food && (
+        <p className="rounded-xl border px-3.5 py-2.5 text-xs font-medium">
+          Marked as no food by study staff. Counts as 0 kcal.
+        </p>
+      )}
+      {meal.reading?.status === "failed" && !meal.no_food && (
         <p className="text-xs text-red-500">The photo could not be read. Enter the foods on the right.</p>
       )}
       {meal.items.length === 0 && meal.reading?.status !== "failed" && (

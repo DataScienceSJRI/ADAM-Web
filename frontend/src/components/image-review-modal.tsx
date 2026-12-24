@@ -693,7 +693,7 @@ export function ImageReviewModal({
   const [review, setReview] = useState<MealImageReview>(reviews[0]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pendingAction, setPendingAction] = useState<"approve" | "reject" | null>(null);
+  const [pendingAction, setPendingAction] = useState<"approve" | "reject" | "no_food" | null>(null);
   const [plannedItems, setPlannedItems] = useState<PlannedItem[] | null>(null);
   const [plannedLoading, setPlannedLoading] = useState(false);
   const [plannedError, setPlannedError] = useState<string | null>(null);
@@ -838,7 +838,7 @@ export function ImageReviewModal({
       // tabs reading from the same /api/feedback/reviews cache.
       invalidateReviews(data.user_id);
       if (act === "check_consumption") setPickers(initialPickers(data));
-      if (act === "approve" || act === "reject") onClose();
+      if (act === "approve" || act === "reject" || act === "no_food") onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -1062,7 +1062,9 @@ export function ImageReviewModal({
               {pendingAction ? (
                 <div className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
                   <span className="text-xs font-medium">
-                    {pendingAction === "approve" ? "Approve this meal log?" : "Reject this meal log?"}
+                    {pendingAction === "approve" ? "Approve this meal log?"
+                      : pendingAction === "no_food" ? "No food in the photo? The meal counts as 0 kcal."
+                      : "Reject this meal log?"}
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -1073,7 +1075,7 @@ export function ImageReviewModal({
                       Cancel
                     </button>
                     <button
-                      onClick={() => { const a = pendingAction; setPendingAction(null); if (a === "approve") handleApprove(); else doAction("reject"); }}
+                      onClick={() => { const a = pendingAction; setPendingAction(null); if (a === "approve") handleApprove(); else if (a) doAction(a); }}
                       disabled={!!busy}
                       className={`rounded-md text-white px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
                         pendingAction === "approve" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-red-600 hover:bg-red-700"
@@ -1086,11 +1088,12 @@ export function ImageReviewModal({
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => setPendingAction("reject")}
-                    disabled={!!busy || rejected}
+                    onClick={() => setPendingAction(phone ? "no_food" : "reject")}
+                    disabled={!!busy || rejected || (!!phone && approved)}
                     className="rounded-lg border border-red-200 text-red-600 py-2.5 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-50"
                   >
-                    {busy === "reject" ? "Rejecting…" : rejected ? "Rejected" : "Reject"}
+                    {phone ? (busy === "no_food" ? "Saving…" : "No food")
+                      : busy === "reject" ? "Rejecting…" : rejected ? "Rejected" : "Reject"}
                   </button>
                   <button
                     onClick={() => setPendingAction("approve")}

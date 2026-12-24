@@ -4,6 +4,7 @@ Supabase. Values go through JSON on the way in, as they would over the wire."""
 import copy
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -392,16 +393,38 @@ def test_a_phone_meal_cannot_be_re_run(db, action):
     assert response.status_code == 409
 
 
-def test_rejecting_removes_every_row_and_closes_the_meal(db):
+def test_no_food_keeps_the_meal_and_counts_nothing(db):
     client = _client()
     recall_id = _upload(client).json()["recall_id"]
     review_id = db.rows["MealImageReview"][0]["id"]
-    assert _client("staff").patch(f"/api/v1/feedback/reviews/{review_id}", json={"action": "reject"}).status_code == 200
-    assert db.rows["DietRecall"] == [] and db.rows["DietRecallBuffer"] == []
+    response = _client("staff").patch(f"/api/v1/feedback/reviews/{review_id}", json={"action": "no_food"})
+    assert response.status_code == 200, response.text
+
+    [row] = db.rows["DietRecall"]
+    assert (row["ID"], row["Food_Name"], row["Energy_Kcal"], row["GL"]) == (recall_id, "No food", 0, 0)
+    assert row["verified_by_coordinator"] is True and db.rows["DietRecallBuffer"] == []
+    assert db.rows["MealImageReview"][0]["review_status"] == "approved"
+
+    entry = _client().get("/api/v2/recall").json()["items"][0]
+    assert (entry["match_status"], entry["no_food"], entry["energy_kcal"], entry["gl"]) == ("verified", True, 0, 0)
+    assert entry["reviewed_items"] == []
+    assert [i["name"] for i in entry["items"]] == ["idli", "sambar"]  # their own list is kept
+    assert _client("staff").get(f"/api/v2/feedback/reviews/{review_id}/meal").json()["no_food"] is True
+
+    # A changed list asks staff again.
     client = _client()
-    assert client.put(f"/api/v2/recall/{recall_id}/items", json={"items": []}).status_code == 409
-    _upload(client)  # a re-send does not bring it back
-    assert db.rows["DietRecall"] == []
+    client.put(f"/api/v2/recall/{recall_id}/items", json={"items": [_participant_item("a", "idli", 50.0)]})
+    assert db.rows["MealImageReview"][0]["review_status"] == "pending"
+    assert client.get("/api/v2/recall").json()["items"][0]["no_food"] is False
+
+
+def test_a_phone_meal_cannot_be_rejected(db):
+    _upload(_client())
+    review_id = db.rows["MealImageReview"][0]["id"]
+    response = _client("staff").patch(f"/api/v1/feedback/reviews/{review_id}", json={"action": "reject"})
+    assert response.status_code == 400 and "No food" in response.json()["detail"]
+    assert db.rows["MealImageReview"][0]["review_status"] == "pending"
+    assert len(db.rows["DietRecall"]) == 2
 
 
 def test_the_participant_deleting_the_meal_removes_every_dish(db):
@@ -467,3 +490,18 @@ def test_a_photo_meals_energy_counts_and_changes_only_when_staff_confirm(db, mon
     assert _meal(db)["match_status"] == "matched" and energy() == 325
     photo_meals.verify(_meal(db)["recall_id"], None, "staff")
     assert energy() == 295  # idli now from its recipe (100), sambar still from the phone (195)
+
+
+def test_menu_gaps_looks_at_today_onwards_not_any_week(db):
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    for user in ("ENDED", "NEW", "NEVER"):
+        db.rows["UserRoles"].append(
+            {"user_id": user, "role": "participant", "participant_id": user, "is_active": True}
+        )
+    db.rows["BE_Onboarding_Sessions"] = [{"user_id": "ENDED"}, {"user_id": "NEW"}]
+    db.rows["Recommendation"] = [
+        {"Pkey": 1, "user_id": "ENDED", "Date": str(today - timedelta(days=1)), "is_outside_food": False},
+        {"Pkey": 2, "user_id": "NEW", "Date": str(today + timedelta(days=1)), "is_outside_food": False},
+    ]
+    body = _client("staff").get("/api/v2/users/menu-gaps").json()
+    assert body["user_ids"] == ["ENDED"]  # NEVER has not onboarded; the page already says "No plan"

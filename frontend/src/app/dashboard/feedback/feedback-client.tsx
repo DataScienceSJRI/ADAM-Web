@@ -456,6 +456,11 @@ export function FeedbackClient({
     }
   }
 
+  // A meal read on the phone cannot be rejected; "No food" is set one at a time.
+  const selectionHasPhoneMeal = displayGroups.some(
+    g => selectedKeys.has(g.key) && !!phoneMeal(g.pre?.tracked_foods_by_ai),
+  );
+
   async function doBulkAction(action: "approve" | "reject") {
     setPendingBulkAction(null);
     setBulkLoading(true);
@@ -536,7 +541,9 @@ export function FeedbackClient({
               </button>
               <button
                 onClick={() => setPendingBulkAction("reject")}
-                className="rounded-lg bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 text-xs font-semibold transition-colors"
+                disabled={selectionHasPhoneMeal}
+                title={selectionHasPhoneMeal ? "Phone meals are not rejected. Open one to mark it No food." : undefined}
+                className="rounded-lg bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 Reject all
               </button>

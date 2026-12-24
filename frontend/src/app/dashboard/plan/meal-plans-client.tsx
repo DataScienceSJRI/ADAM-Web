@@ -80,6 +80,19 @@ export function MealPlansClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [noMenu, setNoMenu] = useState<Set<string>>(new Set());
+
+  // Re-read whenever the list changes, so a finished plan clears its flag.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/users/menu-gaps")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user_ids?: string[] } | null) => {
+        if (!cancelled && data?.user_ids) setNoMenu(new Set(data.user_ids));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [participants]);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users");
@@ -145,6 +158,12 @@ export function MealPlansClient({
         </div>
       )}
 
+      {noMenu.size > 0 && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
+          {noMenu.size === 1 ? "1 participant has" : `${noMenu.size} participants have`} no menu for today or any later day.
+        </div>
+      )}
+
       {/* Table */}
       {loading ? (
         <div className="rounded-xl border overflow-hidden">
@@ -201,6 +220,11 @@ export function MealPlansClient({
                         )}
                         {label}
                       </span>
+                      {noMenu.has(p.user_id) && !inProgress && (
+                        <span className="ml-2 inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-400">
+                          No menu today
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-muted-foreground">
                       {fmtDate(p.last_plan_at)}

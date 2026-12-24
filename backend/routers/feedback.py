@@ -81,6 +81,8 @@ def _notify_participant_review_result(sb, review: dict, action: str, meal_slot: 
 
         if action == "approve":
             title, body_text, event = "Meal log approved", f"Your {label} log has been reviewed and confirmed.", "review_approved"
+        elif action == "no_food":
+            title, body_text, event = "Meal log reviewed", f"No food was found in your {label} photo, so it counts as 0 kcal.", "review_approved"
         else:
             title, body_text, event = "Meal log needs resubmission", f"Your {label} photo needs to be retaken and resubmitted.", "review_rejected"
 
@@ -327,7 +329,7 @@ def delete_review(
 
 
 class ReviewUpdateRequest(BaseModel):
-    action: str  # "approve" | "reject" | "analyse" | "identify" | "check_consumption"
+    action: str  # "approve" | "reject" | "no_food" | "analyse" | "identify" | "check_consumption"
     reviewed_foods_by_human: Optional[str] = None
     vlm_backend: Optional[str] = None  # "openai" | "ollama" — only used with action="identify"
     image: Literal["pre", "post"] = "pre"  # only used with action="identify"
@@ -406,17 +408,24 @@ def update_review(
         import json
         update = {"consumption_result": json.dumps(merged)}
 
-    elif body.action in ("approve", "reject"):
+    elif body.action in ("approve", "reject", "no_food"):
         if review.get("review_status") in ("approved", "rejected"):
             raise HTTPException(status_code=409, detail=f"Review already {review['review_status']}")
+        if meal and body.action == "reject":
+            raise HTTPException(
+                status_code=400,
+                detail="A meal read on the phone cannot be rejected. Pick a recipe for each dish, or mark it No food.",
+            )
+        if not meal and body.action == "no_food":
+            raise HTTPException(status_code=400, detail="No food is only for meals read on the phone.")
 
         now_iso = datetime.now(timezone.utc).isoformat()
         update = {
-            "review_status": "approved" if body.action == "approve" else "rejected",
+            "review_status": "rejected" if body.action == "reject" else "approved",
             "reviewed_by": user_id,
             "reviewed_at": now_iso,
         }
-        if body.reviewed_foods_by_human is not None:
+        if body.reviewed_foods_by_human is not None and body.action != "no_food":
             update["reviewed_foods_by_human"] = body.reviewed_foods_by_human
 
         from services.recall import approve_review_diet_recall, reject_review_diet_recall, resolve_confirmed_foods
@@ -433,7 +442,7 @@ def update_review(
                 if body.action == "approve":
                     photo_meals.verify(meal["recall_id"], body.reviewed_foods_by_human, user_id)
                 else:
-                    photo_meals.discard(meal["recall_id"], "rejected")
+                    photo_meals.mark_no_food(meal["recall_id"], user_id)
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
             except photo_meals.MealClosed:

@@ -7,14 +7,14 @@ import math
 import os
 import subprocess
 import time
-from datetime import date as date_type, timedelta
+from datetime import date as date_type, datetime, timedelta, timezone
 from functools import lru_cache
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.auth import get_current_user
-from core.roles import require_admin
+from core.roles import require_admin, require_coordinator
 from core.supabase import get_supabase, fetch_all_rows
 from models.schemas import MealSlot
 from routers import daily as daily_v1
@@ -25,6 +25,8 @@ from services import photo_meals, plan_log
 from services.replacement import _fetch_current_quantities
 
 router = APIRouter()
+
+_IST = timezone(timedelta(hours=5, minutes=30))
 
 _KJ_PER_KCAL = 4.184
 
@@ -221,8 +223,12 @@ def _photo_meal_fields(meal: dict, rows: dict) -> dict:
         "confirmed": meal["confirmed"],
         "items": meal["items"],
         "reviewed_items": None,
+        "no_food": False,
     }
     if meal["match_status"] != "verified":
+        return fields
+    if photo_meals.is_no_food(meal):
+        fields.update(food_name="No food", energy_kcal=0, gl=0, reviewed_items=[], no_food=True)
         return fields
 
     ids = [meal["recall_id"], *(meal.get("extra_row_ids") or [])]
@@ -384,3 +390,39 @@ def get_meta():
         "commit": _commit(),
         "reading_engine": f"{photo_meals.ENGINE}:{reading_model()}",
     }
+
+
+# ─── Missing menus (dashboard) ────────────────────────────────────────────────
+
+@router.get("/users/menu-gaps", tags=["users"])
+def menu_gaps(
+    user_id: str = Depends(get_current_user),
+    role: str = Depends(require_coordinator),
+):
+    """Onboarded, active participants with no menu for today or any later day.
+    GET /users' has_plan_rows counts every week, so it cannot show a missed one.
+    A new plan starts tomorrow, which counts as having a menu."""
+    today = datetime.now(_IST).date().isoformat()
+    sb = get_supabase()
+
+    def participants():
+        query = sb.table("UserRoles").select("user_id, is_active").eq("role", "participant")
+        if role == "coordinator":
+            query = query.eq("coordinator_id", user_id).ilike("participant_id", "A%")
+        return query.order("user_id")
+
+    ids = [p["user_id"] for p in fetch_all_rows(participants) if p.get("is_active") is not False]
+    if not ids:
+        return {"date": today, "user_ids": []}
+    onboarded = {
+        row["user_id"] for row in fetch_all_rows(
+            lambda: sb.table("BE_Onboarding_Sessions").select("user_id").in_("user_id", ids).order("user_id")
+        )
+    }
+    with_menu = {
+        row["user_id"] for row in fetch_all_rows(
+            lambda: sb.table("Recommendation").select("user_id").in_("user_id", ids)
+            .gte("Date", today).eq("is_outside_food", False).order("Pkey")
+        )
+    }
+    return {"date": today, "user_ids": sorted(onboarded - with_menu)}
