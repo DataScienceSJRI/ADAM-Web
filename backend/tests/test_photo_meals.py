@@ -300,19 +300,30 @@ def _matcher(dishes):
     return [{"item_id": d["item_id"], "recipe_code": codes.get(d["name"]), "confidence": 0.9} for d in dishes]
 
 
-def test_matching_gives_the_first_tick_and_the_study_values(db, monkeypatch):
+def test_matching_gives_the_first_tick_and_changes_no_figure(db, monkeypatch):
     monkeypatch.setattr(meal_matching, "match_dishes", _matcher)
-    _upload(_client())
+    client = _client()
+    _upload(client)
 
     assert _meal(db)["match_status"] == "matched"
+    idli, sambar = _rows(db)
+    assert (idli.get("Food_Name_desc"), idli["Energy_Kcal"], idli["GL"]) == (None, 130, 18.9)
+    assert (sambar.get("Food_Name_desc"), sambar["Energy_Kcal"], sambar["GL"]) == (None, 195, 16.2)
+    entry = client.get("/api/v2/recall").json()["items"][0]
+    assert (entry["food_name"], entry["energy_kcal"], entry["reviewed_items"]) == ("idli, sambar", 325, None)
+    ai = _review(db)[1]
+    assert ai["match_status"] == "matched" and ai["foods"][0]["match"]["matched"]["recipe_code"] == "IDLI"
+
+    # Accepting the matches as they are is what brings in the study values.
+    review_id = db.rows["MealImageReview"][0]["id"]
+    response = _client("staff").patch(f"/api/v1/feedback/reviews/{review_id}", json={"action": "approve"})
+    assert response.status_code == 200, response.text
     idli, sambar = _rows(db)
     # 100 g is one portion (2 pieces): 100 kcal, GI 50 x 24 g carbs.
     assert (idli["Food_Name_desc"], idli["Food_Qty"], idli["Energy_Kcal"], idli["GL"]) == ("IDLI", 2.0, 100, 12.0)
     # Sambar has no portion weight: grams are not read as a count of katori.
     assert sambar.get("Food_Name_desc") is None and sambar["Energy_Kcal"] == 195
     assert sambar["GL"] == pytest.approx(40 * 27 * 150 / 10000)  # study GI, phone carbs
-    ai = _review(db)[1]
-    assert ai["match_status"] == "matched" and ai["foods"][0]["match"]["matched"]["recipe_code"] == "IDLI"
 
 
 def test_a_late_match_for_an_old_list_is_dropped(db, monkeypatch):
@@ -338,6 +349,13 @@ def test_staff_approval_gives_two_ticks_and_an_edit_clears_them(db):
     assert response.status_code == 200, response.text
 
     assert _meal(db)["match_status"] == "verified"
+    # The participant now sees the staff's version, and it adds up to the meal.
+    entry = _client().get("/api/v2/recall").json()["items"][0]
+    assert (entry["food_name"], entry["energy_kcal"]) == ("Idli, sambar", 248)
+    assert [(d["item_id"], d["name"], d["energy_kcal"]) for d in entry["reviewed_items"]] == [
+        ("model-0", "Idli", 150), ("model-1", "sambar", 98),
+    ]
+    assert [i["name"] for i in entry["items"]] == ["idli", "sambar"]  # their own list is kept
     idli, sambar = _rows(db)
     assert (idli["Food_Qty"], idli["Energy_Kcal"], idli["GL"]) == (3.0, 150, 28.8)  # 1.5 portions, GI 80
     assert sambar["Energy_Kcal"] == 98 and sambar["verified_by_coordinator"] is True
@@ -429,7 +447,7 @@ def test_no_key_once_the_daily_limit_is_reached(db, monkeypatch):
     assert body["remaining_today"] == 0 and body["api_key"] is None
 
 
-def test_a_photo_meals_energy_counts_before_and_after_matching(db, monkeypatch):
+def test_a_photo_meals_energy_counts_and_changes_only_when_staff_confirm(db, monkeypatch):
     monkeypatch.setattr("routers.kpi.get_supabase", lambda: db)
     monkeypatch.setattr("routers.kpi.build_profile", lambda *_args: None)
 
@@ -446,4 +464,6 @@ def test_a_photo_meals_energy_counts_before_and_after_matching(db, monkeypatch):
 
     monkeypatch.setattr(meal_matching, "match_dishes", _matcher)
     photo_meals.run_matching(_meal(db)["recall_id"], _meal(db)["revision"])
+    assert _meal(db)["match_status"] == "matched" and energy() == 325
+    photo_meals.verify(_meal(db)["recall_id"], None, "staff")
     assert energy() == 295  # idli now from its recipe (100), sambar still from the phone (195)

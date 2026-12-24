@@ -5,9 +5,11 @@ Three versions of the meal are kept and never overwrite each other:
     PhotoMeal.items                       what the participant said
     PhotoMeal.matches / .staff_items      what matching and study staff decided
 
-The meal's DietRecall rows are rewritten from the newest of these, so every
-screen and plot that already reads DietRecall keeps working. match_status says
-which: "none" (the phone's numbers), "matched", "verified".
+The meal's DietRecall rows hold the participant's dishes and the phone's numbers
+until study staff confirm or change the match, and the staff's version after
+that. So every screen and plot that already reads DietRecall keeps working, and
+the participant sees what they saw at capture until a person has checked it.
+match_status is "none", "matched" (suggested only) or "verified".
 """
 
 import json
@@ -537,21 +539,13 @@ def run_matching(recall_id: str, revision: int) -> None:
             meal = find(recall_id)
             if not _current(meal, revision):
                 return
-            by_item = {m["item_id"]: m for m in matches}
-            facts = recipe_facts(sb, [m.get("recipe_code") for m in matches])
-            rows = []
-            for item in active_items(meal):
-                code = (by_item.get(item["item_id"]) or {}).get("recipe_code")
-                rows.append(
-                    _recipe_row(item, code, item.get("grams"), "g", None, facts) if code else _phone_row(item)
-                )
+            # A suggestion for staff: the meal's rows, and so every figure, stay as they are.
             fields = {
                 "matches": matches, "match_status": "matched",
                 "match_method": meal_matching.METHOD, "matched_at": _now(),
             }
             sb.table("PhotoMeal").update(fields).eq("recall_id", recall_id).execute()
             meal.update(fields)
-            _write_rows(sb, meal, rows, "matched")
             _update_review(sb, meal)
     except Exception:
         logger.exception("Matching failed for meal %s", recall_id)

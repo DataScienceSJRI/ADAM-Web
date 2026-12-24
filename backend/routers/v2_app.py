@@ -205,12 +205,12 @@ def get_logging_days(
 
 # ─── Recall history ───────────────────────────────────────────────────────────
 
-def _photo_meal_fields(meal: dict) -> dict:
-    """A photo meal reads as one entry, with the participant's own dishes and
-    numbers, whatever rows matching or staff have written behind it."""
+def _photo_meal_fields(meal: dict, rows: dict) -> dict:
+    """A photo meal reads as one entry: the participant's own dishes and numbers
+    until study staff confirm or change the match, then the staff's version."""
     items = photo_meals.active_items(meal)
     kcal = photo_meals.total([photo_meals.dish_kcal(i) for i in items])
-    return {
+    fields = {
         "food_name": ", ".join(i["name"] for i in items) or "Pending",
         "food_qty": None,
         "r_desc": None,
@@ -220,7 +220,32 @@ def _photo_meal_fields(meal: dict) -> dict:
         "match_status": meal["match_status"],
         "confirmed": meal["confirmed"],
         "items": meal["items"],
+        "reviewed_items": None,
     }
+    if meal["match_status"] != "verified":
+        return fields
+
+    ids = [meal["recall_id"], *(meal.get("extra_row_ids") or [])]
+    entries = meal.get("staff_items") or []
+    reviewed = [
+        {
+            "item_id": (entries[n] if n < len(entries) else {}).get("item_id"),
+            "name": rows[row_id].get("Food_Name"),
+            "quantity": rows[row_id].get("Food_Qty"),
+            "unit": rows[row_id].get("R_desc"),
+            "energy_kcal": rows[row_id].get("Energy_Kcal"),
+            "gl": rows[row_id].get("GL"),
+        }
+        for n, row_id in enumerate(ids) if row_id in rows
+    ]
+    energy = photo_meals.total([d["energy_kcal"] for d in reviewed])
+    fields.update(
+        food_name=", ".join(d["name"] or "Food" for d in reviewed) or "Pending",
+        energy_kcal=None if energy is None else round(energy),
+        gl=photo_meals.total([d["gl"] for d in reviewed]),
+        reviewed_items=reviewed,
+    )
+    return fields
 
 
 @router.get("/recall", tags=["recall"])
@@ -250,7 +275,9 @@ def get_recall_history_v2(
         ))
     }
     other_dishes = {row_id for m in meals.values() for row_id in m.get("extra_row_ids") or []}
-    rows = recall_v1._sort_recall_rows([r for r in fetch_all_rows(_query) if r.get("ID") not in other_dishes])
+    every_row = fetch_all_rows(_query)
+    by_id = {r.get("ID"): r for r in every_row}
+    rows = recall_v1._sort_recall_rows([r for r in every_row if r.get("ID") not in other_dishes])
     page = rows[offset: offset + limit]
 
     ids = [r["ID"] for r in page if r.get("ID")]
@@ -281,10 +308,11 @@ def get_recall_history_v2(
             "match_status": None,
             "confirmed": None,
             "items": None,
+            "reviewed_items": None,
         }
         meal = meals.get(row.get("ID"))
         if meal:
-            entry.update(_photo_meal_fields(meal))
+            entry.update(_photo_meal_fields(meal, by_id))
         items.append(entry)
     return {"items": items, "total": len(rows)}
 
