@@ -7,7 +7,9 @@ import pytest
 
 from models.schemas import MealSlot
 from services import replacement as service
-from services.swap_rules import Budget, Dish, amount_text, choose_portions
+from services.swap_rules import (
+    Budget, Dish, amount_text, choose_portions, over_budget_message, quantities_for,
+)
 
 
 class _Query:
@@ -164,6 +166,28 @@ def test_portions_are_the_closest_to_the_budget_not_the_smallest():
 def test_either_limit_can_rule_a_swap_out():
     assert choose_portions([_dish(gl=0, kcal=400)], Budget(gl=10, kcal=100)) is None
     assert choose_portions([_dish(gl=30, kcal=10)], Budget(gl=10, kcal=100)) is None
+
+
+@pytest.mark.parametrize("unit,portion,amounts", [
+    ("Cup", 1, [0.5, 1.0, 1.5, 2.0]),
+    ("Cup", 0.5, [0.5, 1.0]),          # half a portion would be a quarter cup
+    ("Cup", 0.1, [0.5]),
+    ("Number", 2, [1.0, 2.0, 3.0, 4.0]),
+    ("Cup", 1.5, [1.0, 1.5, 2.0, 3.0]),
+    ("Tablespoon", 1, [1.0, 2.0]),     # no half spoons
+    ("Cup", None, [0.5, 1.0, 1.5, 2.0]),
+])
+def test_a_swap_only_gives_amounts_the_planner_would(unit, portion, amounts):
+    dish = _dish(unit=unit, portion=portion)
+    assert [dish.amount(q) for q in quantities_for(dish)] == amounts
+
+
+def test_nothing_under_half_a_unit_is_chosen_or_named_in_a_refusal():
+    dish = _dish(portion=0.5, gl=10, kcal=100)          # a portion is half a cup
+    assert choose_portions([dish], Budget(gl=5, kcal=50)) is None
+    assert over_budget_message([dish], Budget(gl=5, kcal=50)).startswith(
+        "Even the smallest portion, 0.5 cup of Rice,"
+    )
 
 
 def test_amounts_read_in_the_recipes_own_units():

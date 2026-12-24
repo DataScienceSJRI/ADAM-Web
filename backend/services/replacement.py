@@ -10,8 +10,9 @@ from models.schemas import (
 from services.data_loader import _fetch_main_code, get_recipes_excluded_by_nonveg_types
 from services.profile_builder import build_profile
 from services.swap_rules import (
-    MAX_DISHES, MESSAGES, VALID_QUANTITIES, Budget, Dish, allergy_message, already_in_meal_message,
-    choose_portions, combination_text, diet_message, distance, over_budget_message, over_limits, totals,
+    MAX_DISHES, MESSAGES, Budget, Dish, allergy_message, already_in_meal_message,
+    choose_portions, combination_text, diet_message, distance, over_budget_message, over_limits,
+    smallest_portions, totals,
 )
 
 _RECIPE_COLUMNS = "Recipe_Code, Recipe_Name, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g, Energy_ENERC_KJ"
@@ -940,7 +941,7 @@ def _substitutes(base: list[Dish], i: int, pool: list[Dish], budget: Budget) -> 
     near = [
         d for d in pool
         if d.category == target.category and d.code not in taken
-        and not over_limits([*others, d], [VALID_QUANTITIES[0]] * len(base), budget)
+        and not over_limits([*others, d], smallest_portions([*others, d]), budget)
     ]
     near.sort(key=lambda d: (abs(d.kcal - target.kcal) + abs(d.gl - target.gl), d.code))
     found = []

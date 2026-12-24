@@ -8,7 +8,9 @@ import itertools
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
-VALID_QUANTITIES: list[float] = [0.5, 1.0, 1.5, 2.0]
+from services.amounts import WHOLE_NUMBER_UNITS, round_quantity_for_unit
+
+VALID_QUANTITIES: list[float] = [0.5, 1.0, 1.5, 2.0]   # portions a swap tries
 TOLERANCE = 0.20     # a swap may go this far over what it replaces
 GL_FLOOR = 1.0       # ...and always by this much, so a near-zero meal can still be swapped
 KCAL_FLOOR = 50.0
@@ -87,17 +89,29 @@ def distance(dishes: list[Dish], quantities, budget: Budget) -> float:
     )
 
 
-def _smallest(dishes: list[Dish]) -> list[float]:
-    return [VALID_QUANTITIES[0]] * len(dishes)
+def quantities_for(dish: Dish) -> list[float]:
+    """The proportions a swap may give a dish: half a portion to two, each moved
+    to an amount the planner would recommend. So never under half a unit
+    (a spoon measure is a whole spoon), and in half steps."""
+    portion = dish.portion or 1.0
+    step = 1.0 if dish.unit.strip().lower() in WHOLE_NUMBER_UNITS else 0.5
+    amounts = {
+        max(step, round_quantity_for_unit(q * portion, dish.unit)) for q in VALID_QUANTITIES
+    }
+    return [amount / portion for amount in sorted(amounts)]
+
+
+def smallest_portions(dishes: list[Dish]) -> list[float]:
+    return [quantities_for(d)[0] for d in dishes]
 
 
 def choose_portions(dishes: list[Dish], budget: Budget) -> Optional[list[float]]:
     """The quantities closest to what is being replaced, in calories and load,
     without going over either limit. None when even the smallest are over."""
-    if not dishes or over_limits(dishes, _smallest(dishes), budget):
+    if not dishes or over_limits(dishes, smallest_portions(dishes), budget):
         return None
     fits = (
-        list(q) for q in itertools.product(VALID_QUANTITIES, repeat=len(dishes))
+        list(q) for q in itertools.product(*(quantities_for(d) for d in dishes))
         if not over_limits(dishes, q, budget)
     )
     return min(fits, key=lambda q: (distance(dishes, q, budget), totals(dishes, q)))
@@ -131,7 +145,7 @@ def combination_text(dishes: list[Dish], quantities) -> str:
 
 
 def over_budget_message(dishes: list[Dish], budget: Budget) -> str:
-    smallest = _smallest(dishes)
+    smallest = smallest_portions(dishes)
     what = " and ".join(over_limits(dishes, smallest, budget))
     start = "Even the smallest portions" if len(dishes) > 1 else "Even the smallest portion"
     return (
