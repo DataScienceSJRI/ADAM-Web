@@ -18,9 +18,8 @@ from models.schemas import MealSlot
 from routers import daily as daily_v1
 from routers import recall as recall_v1
 from routers import recipes as recipes_v1
-from see_reading.client import model_name
-from see_reading.pipeline import ENGINE
-from see_reading.prompt import prompt_version
+from routers.v2_reading import reading_model
+from services import photo_meals
 from services.replacement import _fetch_current_quantities
 
 router = APIRouter()
@@ -204,6 +203,24 @@ def get_logging_days(
 
 # ─── Recall history ───────────────────────────────────────────────────────────
 
+def _photo_meal_fields(meal: dict) -> dict:
+    """A photo meal reads as one entry, with the participant's own dishes and
+    numbers, whatever rows matching or staff have written behind it."""
+    items = photo_meals.active_items(meal)
+    kcal = photo_meals.total([photo_meals.dish_kcal(i) for i in items])
+    return {
+        "food_name": ", ".join(i["name"] for i in items) or "Pending",
+        "food_qty": None,
+        "r_desc": None,
+        "energy_kcal": None if kcal is None else round(kcal),
+        "gl": photo_meals.total([photo_meals.dish_gl(i) for i in items]),
+        "recipe_code": None,
+        "match_status": meal["match_status"],
+        "confirmed": meal["confirmed"],
+        "items": meal["items"],
+    }
+
+
 @router.get("/recall", tags=["recall"])
 def get_recall_history_v2(
     date: Optional[str] = Query(None),
@@ -212,33 +229,62 @@ def get_recall_history_v2(
     offset: int = Query(0, ge=0),
     user_id: str = Depends(get_current_user),
 ):
-    """v1 history plus recipe_code, both photo URLs and review_status."""
-    result = recall_v1.get_recall_history(
-        date=date, meal_slot=meal_slot, limit=limit, offset=offset, user_id=user_id,
-    ).model_dump(mode="json")
+    """v1 history plus recipe_code, photo URLs and review_status. A photo meal is
+    one entry with match_status and items, however many dishes it has."""
+    sb = get_supabase()
 
-    ids = [i["id"] for i in result["items"] if i["id"]]
-    rows, reviews = {}, {}
+    def _query():
+        q = sb.table("DietRecall").select("*").eq("user_id", user_id)
+        if date:
+            q = q.eq("Date", date)
+        if meal_slot:
+            q = q.eq("meal_slot", meal_slot.value)
+        return q.order("Date", desc=True)
+
+    meals = {
+        m["recall_id"]: m
+        for m in fetch_all_rows(lambda: (
+            sb.table("PhotoMeal").select("*").eq("user_id", user_id).eq("state", "active").order("recall_id")
+        ))
+    }
+    other_dishes = {row_id for m in meals.values() for row_id in m.get("extra_row_ids") or []}
+    rows = recall_v1._sort_recall_rows([r for r in fetch_all_rows(_query) if r.get("ID") not in other_dishes])
+    page = rows[offset: offset + limit]
+
+    ids = [r["ID"] for r in page if r.get("ID")]
+    reviews = {}
     if ids:
-        sb = get_supabase()
-        data = (
-            sb.table("DietRecall").select("ID, Food_Name_desc, image_url_pre, image_url_post")
-            .eq("user_id", user_id).in_("ID", ids).execute().data or []
-        )
-        rows = {r["ID"]: r for r in data}
         data = (
             sb.table("MealImageReview").select("diet_recall_id, review_status")
             .in_("diet_recall_id", ids).execute().data or []
         )
         reviews = {r["diet_recall_id"]: r["review_status"] for r in data}
 
-    for item in result["items"]:
-        row = rows.get(item["id"], {})
-        item["recipe_code"] = row.get("Food_Name_desc")
-        item["image_url_pre"] = row.get("image_url_pre")
-        item["image_url_post"] = row.get("image_url_post")
-        item["review_status"] = reviews.get(item["id"])
-    return result
+    items = []
+    for row in page:
+        entry = {
+            "id": row.get("ID"),
+            "date": row.get("Date"),
+            "meal_slot": row.get("meal_slot"),
+            "food_name": row.get("Food_Name"),
+            "food_qty": row.get("Food_Qty"),
+            "r_desc": row.get("R_desc"),
+            "energy_kcal": row.get("Energy_Kcal"),
+            "gl": row.get("GL"),
+            "notes": row.get("notes"),
+            "recipe_code": row.get("Food_Name_desc"),
+            "image_url_pre": row.get("image_url_pre"),
+            "image_url_post": row.get("image_url_post"),
+            "review_status": reviews.get(row.get("ID")),
+            "match_status": None,
+            "confirmed": None,
+            "items": None,
+        }
+        meal = meals.get(row.get("ID"))
+        if meal:
+            entry.update(_photo_meal_fields(meal))
+        items.append(entry)
+    return {"items": items, "total": len(rows)}
 
 
 # ─── Outside food ─────────────────────────────────────────────────────────────
@@ -277,6 +323,5 @@ def get_meta():
     return {
         "environment": os.environ.get("ADAM_ENVIRONMENT") or "production",
         "commit": _commit(),
-        "reading_engine": f"{ENGINE}:{model_name()}",
-        "prompt_version": prompt_version(),
+        "reading_engine": f"{photo_meals.ENGINE}:{reading_model()}",
     }

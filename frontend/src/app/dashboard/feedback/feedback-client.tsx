@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
+import { MealTicks, phoneMeal } from "@/components/photo-meal";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
 import {
   useReviews,
@@ -675,7 +676,8 @@ export function FeedbackClient({
                         <tbody className="divide-y">
                           {pagedGroups.map(g => {
                             const status = groupStatus(g);
-                            const hasAI = !!(g.pre?.tracked_foods_by_ai || g.post?.tracked_foods_by_ai);
+                            const phone = phoneMeal(g.pre?.tracked_foods_by_ai);
+                            const hasAI = !phone && !!(g.pre?.tracked_foods_by_ai || g.post?.tracked_foods_by_ai);
                             const isChecked = selectedKeys.has(g.key);
                             const waiting = daysAgo(g.date);
                             const reviewedBy = g.pre?.reviewed_by ?? g.post?.reviewed_by ?? null;
@@ -714,6 +716,7 @@ export function FeedbackClient({
                                 <td className="px-4 py-3" onClick={() => openModal(g)}>
                                   <div className="flex items-center gap-1.5">
                                     <StatusBadge status={status} />
+                                    {phone && <MealTicks status={phone.matchStatus} />}
                                     {hasAI && (
                                       <span title="AI analysis done" className="w-1.5 h-1.5 rounded-full bg-[#5BB9A6] shrink-0" />
                                     )}
@@ -748,7 +751,7 @@ export function FeedbackClient({
                                         </div>
                                       )}
                                     </div>
-                                    <div className="flex flex-col items-center gap-0.5">
+                                    <div className={phone ? "hidden" : "flex flex-col items-center gap-0.5"}>
                                       <span className="text-[9px] text-muted-foreground uppercase tracking-wide">Post</span>
                                       {g.post?.post_image_id ? (
                                         // eslint-disable-next-line @next/next/no-img-element

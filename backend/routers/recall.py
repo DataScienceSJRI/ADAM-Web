@@ -20,6 +20,7 @@ from models.schemas import (
     RecallPendingItem,
     RecallPendingResponse,
 )
+from services import photo_meals
 from services.recall import (
     log_recall,
     log_recall_image,
@@ -191,8 +192,14 @@ def update_recall(recall_id: str, body: DietRecallUpdateRequest, user_id: str = 
 
 @router.delete("/{recall_id}")
 def delete_recall(recall_id: str, user_id: str = Depends(get_current_user)):
-    """Delete a diet recall entry belonging to the authenticated user."""
+    """Delete a diet recall entry belonging to the authenticated user. A photo
+    meal logged through /api/v2 is deleted with all its dishes."""
     sb = get_supabase()
+    meal = photo_meals.find(recall_id, sb)
+    if meal and meal.get("user_id") == user_id and meal.get("state") == "active":
+        photo_meals.discard(recall_id, "deleted")
+        sb.table("MealImageReview").delete().eq("id", meal["review_id"]).execute()
+        return {"status": "deleted", "id": recall_id}
     resp = sb.table("DietRecall").delete().eq("ID", recall_id).eq("user_id", user_id).execute()
     if not resp.data:
         raise HTTPException(status_code=404, detail="Recall entry not found")

@@ -70,11 +70,25 @@ def _alternate(raw: Any, w: _Warnings) -> Optional[dict]:
         return None
     gpu = _num(raw.get("grams_per_unit"))
     return {
+        **_gi(raw),
         "name": name,
         "unit": _text(raw.get("unit")),
         "grams_per_unit": gpu if gpu is not None and gpu > 0 else None,
         "nutrients_per_100g": _nutrients(raw.get("nutrients_per_100g"), w),
     }
+
+
+def _gi(raw: dict) -> dict:
+    """ADAM's addition to the see_flt schema. Present only if the reply has it."""
+    if "gi" not in raw:
+        return {}
+    gi = _num(raw.get("gi"))
+    return {"gi": gi if gi is not None and 0 <= gi <= 120 else None}
+
+
+def parse_item(raw: Any) -> Optional[dict]:
+    """One item of a reading, or None if it has no name."""
+    return _item(raw, _Warnings())
 
 
 def _item(raw: Any, w: _Warnings) -> Optional[dict]:
@@ -119,6 +133,7 @@ def _item(raw: Any, w: _Warnings) -> Optional[dict]:
             alternates.append(alt)
 
     return {
+        **_gi(raw),
         "name": name,
         "confidence": confidence,
         "point_x": x if has_point else None,

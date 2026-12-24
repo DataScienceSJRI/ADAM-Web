@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import {
-  X, RefreshCw, Check, Loader2, AlertTriangle,
+  X, Check, Loader2, AlertTriangle,
   ExternalLink, ChevronLeft, ChevronRight, Search, Plus, Trash2,
 } from "lucide-react";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
 import { invalidateReviews } from "@/lib/use-reviews";
+import { ParticipantMeal, phoneMeal, type PhotoMealDetail } from "@/components/photo-meal";
 
 const PROCESSING = "__processing__";
 const FAILED = "__failed__";
@@ -74,6 +75,8 @@ interface FoodItem {
   match_status?: string;
   candidates?: MatchCandidate[];
   consumption?: { pre_quantity_g: number; post_quantity_g: number; consumed_g: number };
+  food_id?: string;
+  name?: string;
   // From the matched recipe's RecipeTagging row: Portion (full-serving size in
   // the recipe's own unit), Portion weight (g), and the unit label. Used to
   // show quantities in the same unit DietRecall stores (Food_Qty / R_desc).
@@ -105,6 +108,11 @@ type PickerEntry = {
   unitLoading: boolean;
   candidates: MatchCandidate[];
   pendingConversion: PendingConversion;
+  // Phone meals only: the participant's dish this entry is for, and a GI that
+  // replaces the recipe's own.
+  itemId?: string;
+  dish?: string;
+  gi: string;
 };
 
 let _pid = 0;
@@ -120,6 +128,7 @@ function newEntry(partial: Partial<PickerEntry> = {}): PickerEntry {
     unitLoading: false,
     candidates: [],
     pendingConversion: null,
+    gi: "",
     ...partial,
   };
 }
@@ -128,10 +137,11 @@ function authHeaders(token?: string) {
   return token ? { Authorization: `Bearer ${token}` } : undefined;
 }
 
-function initPickers(foods: FoodItem[]): PickerEntry[] {
+function initPickers(foods: FoodItem[], phone = false): PickerEntry[] {
   if (foods.length === 0) return [newEntry()];
   return foods.map((f) => {
-    const selected = (f.recipe_name || f.description)
+    // An unmatched dish on a phone meal has no recipe selected yet.
+    const selected = (f.recipe_name || f.description) && (!phone || f.recipe_code)
       ? { code: f.recipe_code ?? "", name: f.recipe_name ?? f.description ?? "" }
       : null;
 
@@ -152,6 +162,7 @@ function initPickers(foods: FoodItem[]): PickerEntry[] {
     // RecipeTagging — a plain AI description with no matched recipe stays "g".
     const canFetchUnit = !!(selected && f.recipe_code);
     return newEntry({
+      ...(phone ? { itemId: f.food_id, dish: f.name } : {}),
       query: f.recipe_name ?? f.description ?? "",
       selected,
       qty,
@@ -172,6 +183,8 @@ type ConfirmedFood = {
   recipe_name: string;
   quantity: number | null;
   unit: string;
+  item_id?: string;
+  gi?: number | null;
 };
 
 function serializePickers(pickers: PickerEntry[]): ConfirmedFood[] {
@@ -182,6 +195,8 @@ function serializePickers(pickers: PickerEntry[]): ConfirmedFood[] {
       recipe_name: p.selected?.name ?? p.query.trim(),
       quantity: p.qty ? parseFloat(p.qty) : null,
       unit: p.unit,
+      ...(p.itemId ? { item_id: p.itemId } : {}),
+      ...(p.gi ? { gi: parseFloat(p.gi) } : {}),
     }));
 }
 
@@ -192,6 +207,8 @@ function pickersFromConfirmed(foods: ConfirmedFood[]): PickerEntry[] {
     selected: f.recipe_name ? { code: f.recipe_code ?? "", name: f.recipe_name } : null,
     qty: f.quantity != null ? String(f.quantity) : "",
     unit: f.unit || "g",
+    itemId: f.item_id,
+    gi: f.gi != null ? String(f.gi) : "",
   }));
 }
 
@@ -204,7 +221,7 @@ function initialPickers(review: MealImageReview): PickerEntry[] {
       /* legacy plain-string value */
     }
   }
-  return initPickers(pickerSourceFoods(review));
+  return initPickers(pickerSourceFoods(review), !!phoneMeal(review.tracked_foods_by_ai));
 }
 
 function formatConfirmedFood(f: ConfirmedFood): string {
@@ -259,6 +276,7 @@ function RecipeSearchPicker({
   token,
   entry,
   label,
+  showGi,
   disabled,
   onChange,
   onRemove,
@@ -266,6 +284,7 @@ function RecipeSearchPicker({
   token?: string;
   entry: PickerEntry;
   label: string;
+  showGi: boolean;
   disabled: boolean;
   onChange: (partial: Partial<PickerEntry>) => void;
   onRemove: () => void;
@@ -301,6 +320,7 @@ function RecipeSearchPicker({
           qty = String(parseFloat(((pending.amount / portionWeightG) * portion).toFixed(2)));
         }
       }
+      if (pending?.kind === "g" && qty === undefined && unit !== "g") qty = "";
       onChange({ unit, unitLoading: false, pendingConversion: null, ...(qty !== undefined ? { qty } : {}) });
     } catch {
       onChange({ unitLoading: false });
@@ -464,6 +484,21 @@ function RecipeSearchPicker({
 
       {/* Quantity + unit */}
       <UnitRow entry={entry} disabled={disabled} onChange={onChange} />
+      {showGi && (
+        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          GI
+          <input
+            type="number"
+            min="0"
+            max="120"
+            value={entry.gi}
+            onChange={(e) => onChange({ gi: e.target.value })}
+            disabled={disabled}
+            placeholder="recipe's"
+            className="w-20 rounded-lg border bg-background px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 tabular-nums"
+          />
+        </label>
+      )}
     </div>
   );
 }
@@ -516,14 +551,6 @@ function nativeQuantity(f: FoodItem): { qty: number; unit: string } | null {
   return { qty: parseFloat((servings * f.portion).toFixed(2)), unit: f.unit_desc };
 }
 
-function isSeeReading(raw: string | null | undefined): boolean {
-  try {
-    return (JSON.parse(raw ?? "") as { engine?: string } | null)?.engine === "sodiet_see";
-  } catch {
-    return false;
-  }
-}
-
 function parseAi(raw: string | null | undefined): ParsedAi {
   if (!raw) return { status: "none", foods: [], text: null };
   if (raw === PROCESSING) return { status: "processing", foods: [], text: null };
@@ -531,7 +558,7 @@ function parseAi(raw: string | null | undefined): ParsedAi {
   try {
     const p = JSON.parse(raw) as Record<string, unknown>;
     const rawFoods = (p?.foods ?? p?.items ?? p?.identified_foods ?? []) as Record<string, unknown>[];
-    if (Array.isArray(rawFoods) && rawFoods.length > 0)
+    if (Array.isArray(rawFoods) && (rawFoods.length > 0 || p.engine === "phone"))
       return { status: "structured", foods: rawFoods.map(flattenFoodResult), text: null };
     return { status: "text", foods: [], text: JSON.stringify(p, null, 2) };
   } catch {
@@ -630,7 +657,7 @@ function AiResultsSection({ label, parsed, emptyText }: { label: string; parsed:
       {parsed.status === "failed" && (
         <div className="flex items-center gap-3 py-4 text-muted-foreground">
           <AlertTriangle className="h-5 w-5 text-red-400 shrink-0" />
-          <p className="text-sm">Identification failed. Re-run from the panel on the right.</p>
+          <p className="text-sm">Identification failed. Enter the foods on the right.</p>
         </div>
       )}
 
@@ -706,6 +733,29 @@ export function ImageReviewModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [participantId, token]);
 
+  const phone = phoneMeal(review.tracked_foods_by_ai);
+  const [meal, setMeal] = useState<PhotoMealDetail | null>(null);
+  const [mealError, setMealError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMeal(null);
+    setMealError(null);
+    if (!phone) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/feedback/reviews/${review.id}/meal`, { headers: authHeaders(token) });
+        if (!res.ok) throw new Error("Could not load the participant's meal");
+        const data = (await res.json()) as PhotoMealDetail;
+        if (!cancelled) setMeal(data);
+      } catch (e) {
+        if (!cancelled) setMealError(e instanceof Error ? e.message : "Unknown error");
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [review.id, review.tracked_foods_by_ai, token]);
+
   const parsed = parseAi(review.tracked_foods_by_ai);
   const parsedPost = parseAi(review.tracked_foods_by_ai_post);
   const parsedConsumption = parseAi(review.consumption_result);
@@ -772,16 +822,13 @@ export function ImageReviewModal({
     return () => clearInterval(t);
   }, [review.id, parsed.status, parsedPost.status, token, handlePoll]);
 
-  async function doAction(act: string, extra: Record<string, unknown> = {}, busyKey: string = act) {
-    setBusy(busyKey); setError(null);
+  async function doAction(act: string, extra: Record<string, unknown> = {}) {
+    setBusy(act); setError(null);
     try {
-      // A reading made by the SODIET See engine is re-run on that engine.
-      const seeRerun = act === "identify" &&
-        isSeeReading(extra.image === "post" ? review.tracked_foods_by_ai_post : review.tracked_foods_by_ai);
-      const res = await fetch(`/api/feedback/reviews/${review.id}${seeRerun ? "/identify" : ""}`, {
-        method: seeRerun ? "POST" : "PATCH",
+      const res = await fetch(`/api/feedback/reviews/${review.id}`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders(token) },
-        body: JSON.stringify(seeRerun ? { image: extra.image } : { action: act, ...extra }),
+        body: JSON.stringify({ action: act, ...extra }),
       });
       const data = (await res.json()) as MealImageReview & { detail?: string };
       if (!res.ok) throw new Error(data.detail ?? "Action failed");
@@ -790,7 +837,7 @@ export function ImageReviewModal({
       // without this, any action taken here was invisible to other pages/
       // tabs reading from the same /api/feedback/reviews cache.
       invalidateReviews(data.user_id);
-      if (act === "identify" || act === "check_consumption") setPickers(initialPickers(data));
+      if (act === "check_consumption") setPickers(initialPickers(data));
       if (act === "approve" || act === "reject") onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
@@ -800,7 +847,7 @@ export function ImageReviewModal({
   }
 
   function handleApprove() {
-    const usePickers = parsed.status === "structured" || parsed.status === "none";
+    const usePickers = parsed.status === "structured" || parsed.status === "none" || parsed.status === "failed";
     const human = usePickers
       ? JSON.stringify(serializePickers(pickers))
       : manualText.trim();
@@ -810,7 +857,7 @@ export function ImageReviewModal({
   const approved = review.review_status === "approved";
   const rejected = review.review_status === "rejected";
   const pending = !approved && !rejected;
-  const usePickers = parsed.status === "structured" || parsed.status === "none";
+  const usePickers = parsed.status === "structured" || parsed.status === "none" || parsed.status === "failed";
   const canCheckConsumption = parsed.status === "structured" && parsedPost.status === "structured";
 
   return (
@@ -864,8 +911,8 @@ export function ImageReviewModal({
             {/* Images */}
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: "Pre-meal", url: review.pre_image_id },
-                { label: "Post-meal", url: review.post_image_id },
+                { label: phone ? "Photo" : "Pre-meal", url: review.pre_image_id },
+                ...(phone ? [] : [{ label: "Post-meal", url: review.post_image_id }]),
               ].map(({ label, url }) => (
                 <div key={label}>
                   <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-1.5">{label}</p>
@@ -897,20 +944,26 @@ export function ImageReviewModal({
 
             <div className="border-t" />
 
-            {/* AI results — pre, post, and (once checked) consumption */}
-            <AiResultsSection
-              label="AI Identification — Pre-meal"
-              parsed={parsed}
-              emptyText="No analysis yet — re-run from the panel on the right."
-            />
+            {/* The participant's dishes, or the server's AI results for an older review */}
+            {phone ? (
+              <ParticipantMeal meal={meal} error={mealError} />
+            ) : (
+              <>
+                <AiResultsSection
+                  label="AI Identification — Pre-meal"
+                  parsed={parsed}
+                  emptyText="No analysis yet."
+                />
 
-            <div className="border-t" />
+                <div className="border-t" />
 
-            <AiResultsSection
-              label="AI Identification — Post-meal"
-              parsed={parsedPost}
-              emptyText={review.post_image_id ? "No analysis yet — re-run from the panel on the right." : "No post-meal photo uploaded yet."}
-            />
+                <AiResultsSection
+                  label="AI Identification — Post-meal"
+                  parsed={parsedPost}
+                  emptyText={review.post_image_id ? "No analysis yet." : "No post-meal photo uploaded yet."}
+                />
+              </>
+            )}
 
             {parsedConsumption.status === "structured" && (
               <>
@@ -950,7 +1003,8 @@ export function ImageReviewModal({
                       key={entry.id}
                       token={token}
                       entry={entry}
-                      label={`Food ${i + 1}`}
+                      label={entry.dish ?? `Food ${i + 1}`}
+                      showGi={!!phone}
                       disabled={approved || rejected}
                       onChange={(partial) => updatePicker(entry.id, partial)}
                       onRemove={() => removePicker(entry.id)}
@@ -991,42 +1045,7 @@ export function ImageReviewModal({
             <div className="p-4 border-t space-y-2 shrink-0">
               {error && <p className="text-xs text-red-500 text-center">{error}</p>}
 
-              {pending && (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => doAction("identify", { vlm_backend: "openai", image: "pre" }, "identify-pre")}
-                    disabled={!!busy}
-                    title={
-                      parsed.status === "processing"
-                        ? "Still shows Processing — the background job may be stuck (e.g. after a server restart). Click to re-run directly."
-                        : undefined
-                    }
-                    className="flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50"
-                  >
-                    {busy === "identify-pre"
-                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      : <RefreshCw className="h-3.5 w-3.5" />}
-                    Re-run pre
-                  </button>
-                  <button
-                    onClick={() => doAction("identify", { vlm_backend: "openai", image: "post" }, "identify-post")}
-                    disabled={!!busy || !review.post_image_id}
-                    title={
-                      parsedPost.status === "processing"
-                        ? "Still shows Processing — the background job may be stuck (e.g. after a server restart). Click to re-run directly."
-                        : undefined
-                    }
-                    className="flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50"
-                  >
-                    {busy === "identify-post"
-                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      : <RefreshCw className="h-3.5 w-3.5" />}
-                    Re-run post
-                  </button>
-                </div>
-              )}
-
-              {pending && (
+              {pending && !phone && (
                 <button
                   onClick={() => doAction("check_consumption")}
                   disabled={!!busy || !canCheckConsumption}

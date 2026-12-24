@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from core.auth import get_current_user
 from core.roles import require_coordinator
 from core.supabase import get_supabase
+from services import photo_meals
 
 logger = logging.getLogger("backend.routers.feedback")
 router = APIRouter(prefix="/feedback", tags=["feedback"])
@@ -91,6 +92,18 @@ def _notify_participant_review_result(sb, review: dict, action: str, meal_slot: 
         )
     except Exception:
         logger.exception("Failed to send review-result push for review %s", review.get("id"))
+
+
+def _score_approved_meal(sb, recall_id: str) -> None:
+    """The WhatsApp feedback that approve_review_diet_recall triggers for other meals."""
+    try:
+        from services.whatsapp_feedback import handle_diet_recall_entry
+
+        row = sb.table("DietRecall").select("user_id, meal_slot, Date").eq("ID", recall_id).limit(1).execute().data
+        if row and row[0].get("meal_slot") and row[0].get("Date"):
+            handle_diet_recall_entry(row[0]["user_id"], row[0]["meal_slot"], row[0]["Date"][:10])
+    except Exception:
+        logger.exception("WhatsApp feedback scoring failed for meal %s", recall_id)
 
 
 @router.get("/reviews")
@@ -302,8 +315,12 @@ def delete_review(
     """Delete a MealImageReview row — used by the coordinator to clean up a
     duplicate meal-photo submission. Only removes this table's row; the
     matching DietRecall entry (if any) is deleted separately via
-    DELETE /recall/coordinator/{recall_id}."""
+    DELETE /recall/coordinator/{recall_id}. A meal read on the phone takes all
+    its rows with it."""
     sb = get_supabase()
+    found = sb.table("MealImageReview").select("diet_recall_id").eq("id", review_id).limit(1).execute().data
+    if found and photo_meals.find(found[0].get("diet_recall_id"), sb):
+        photo_meals.discard(found[0]["diet_recall_id"], "deleted")
     resp = sb.table("MealImageReview").delete().eq("id", review_id).execute()
     if not resp.data:
         raise HTTPException(status_code=404, detail="Review not found")
@@ -330,6 +347,10 @@ def update_review(
     if not resp.data:
         raise HTTPException(status_code=404, detail="Review not found")
     review = resp.data[0]
+    meal = photo_meals.find(review.get("diet_recall_id"), sb)
+
+    if meal and body.action in ("analyse", "identify", "check_consumption"):
+        raise HTTPException(status_code=409, detail="This meal was read on the phone; it cannot be re-run")
 
     if body.action == "analyse":
         from services.ai_review import analyse_meal_images
@@ -407,7 +428,19 @@ def update_review(
             if rc.data:
                 meal_slot = rc.data[0].get("meal_slot")
 
-        if body.action == "approve":
+        if meal:
+            try:
+                if body.action == "approve":
+                    photo_meals.verify(meal["recall_id"], body.reviewed_foods_by_human, user_id)
+                else:
+                    photo_meals.discard(meal["recall_id"], "rejected")
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            except photo_meals.MealClosed:
+                raise HTTPException(status_code=409, detail="This meal was rejected or deleted")
+            if body.action == "approve":
+                _score_approved_meal(sb, meal["recall_id"])
+        elif body.action == "approve":
             confirmed_foods = resolve_confirmed_foods(
                 body.reviewed_foods_by_human,
                 review.get("tracked_foods_by_ai"),

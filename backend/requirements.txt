@@ -16,4 +16,3 @@ python-multipart
 openai>=1.0.0
 pydantic-settings>=2.3
 ollama>=0.3
-pillow>=10.0

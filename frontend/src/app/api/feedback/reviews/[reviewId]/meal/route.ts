@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BACKEND_URL, getBackendAccessToken } from "@/lib/backend";
 
-// Re-run for readings made by the SODIET See engine (/api/v2).
-export async function POST(
+// A meal read on the participant's phone: reading, participant's dishes, matches.
+export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ reviewId: string }> }
 ) {
@@ -10,13 +10,8 @@ export async function POST(
   const token = await getBackendAccessToken();
   const auth = req.headers.get("authorization") ?? (token ? `Bearer ${token}` : null);
   try {
-    const res = await fetch(`${BACKEND_URL}/api/v2/feedback/reviews/${reviewId}/identify`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(auth ? { Authorization: auth } : {}),
-      },
-      body: await req.text(),
+    const res = await fetch(`${BACKEND_URL}/api/v2/feedback/reviews/${reviewId}/meal`, {
+      headers: { ...(auth ? { Authorization: auth } : {}) },
     });
     const text = await res.text();
     let json: unknown;
