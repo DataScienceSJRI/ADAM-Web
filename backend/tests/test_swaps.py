@@ -93,7 +93,12 @@ _FOODS = {
     "DAL": ("Dal", "SIDE", "Cup", 1, 10, 150, 1),
     "PANEER": ("Paneer curry", "SIDE", "Cup", 1, 8, 300, 1),
     "CHICKEN": ("Chicken curry", "MEAT", "Cup", 1, 6, 350, 0),
+    "SALAD": ("Salad", "GREENS", "Cup", 1, 2, 140, 1),
 }
+
+
+def env_eligible():
+    return {c for c, f in _FOODS.items() if f[6]}
 
 
 def _db(planned=(("DOSA", 2.0), ("DAL", 1.0))):
@@ -107,7 +112,7 @@ def _db(planned=(("DOSA", 2.0), ("DAL", 1.0))):
             {"Recipe_Code": code, "Description": f[2], "Portion": f[3], "Portion weight (g)": 100}
             for code, f in _FOODS.items()
         ],
-        "SubCategory_foods_GI_GL": [{"Code": c, "GI_Avg": 50} for c in ("CARB", "SIDE", "MEAT")],
+        "SubCategory_foods_GI_GL": [{"Code": c, "GI_Avg": 50} for c in ("CARB", "SIDE", "MEAT", "GREENS")],
         "Recommendation": [
             {"Pkey": i, "user_id": "u", "Date": "2026-12-24", "Timings": "Dinner", "plan_id": "p",
              "WeekNo": 1, "onboarding_id": "o", "Food_Name_desc": code, "Food_Qty": qty,
@@ -133,7 +138,7 @@ def env():
                      return_value={c for c, f in _FOODS.items() if f[6]}),
         patch.object(service, "_fetch_allergen_codes", return_value=allergens),
         patch.object(service, "_fetch_eligible_codes",
-                     side_effect=lambda *_: {c for c, f in _FOODS.items() if f[6]} - allergens),
+                     side_effect=lambda *_: env_eligible() - allergens),
     ):
         yield SimpleNamespace(db=db, allergens=allergens)
 
@@ -274,3 +279,18 @@ def test_ready_options_are_ones_the_request_accepts(env):
         assert [(i.recipe_code, i.quantity) for i in made.combination] == [
             (i.recipe_code, i.quantity) for i in combo
         ]
+
+
+def test_a_meal_far_smaller_than_the_planned_one_is_not_suggested(env):
+    env.db.tables = _db(planned=(("RICE", 1.0), ("DAL", 1.0))).tables   # 420 kcal
+    result = ask(["CHICKEN", "PANEER"], ["RICE", "DAL"])
+    assert result.reason == "diet" and result.alternatives
+    assert all(o.energy_kcal >= 0.6 * 420 for o in result.alternatives)
+
+
+def test_any_dish_that_fits_is_offered_when_nothing_of_the_same_kind_does(env):
+    # Nothing else is a SIDE, so a swap asked for in place of dal has no like dish.
+    with patch.object(service, "_fetch_eligible_codes", return_value={"IDLI", "DOSA", "SALAD"}):
+        result = ask(["RICE"], ["DAL"])
+    assert result.reason == "over_budget"
+    assert [o.text for o in result.alternatives] == ["1 cup of Salad"]

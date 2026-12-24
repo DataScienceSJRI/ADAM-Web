@@ -16,6 +16,7 @@ from services.swap_rules import (
 
 _RECIPE_COLUMNS = "Recipe_Code, Recipe_Name, Recipe_Category, Carbohydrate_g, TotalDietaryFibre_FIBTG_g, Energy_ENERC_KJ"
 _MAX_ALTERNATIVES = 4
+_SUGGESTION_FLOOR = 0.6   # don't suggest a meal with much less energy than the one it replaces
 
 logger = logging.getLogger("backend.services.replacement")
 
@@ -215,7 +216,7 @@ def _fetch_outside_food_flags(
     return {str(r["Food_Name_desc"]) for r in rows if r.get("Food_Name_desc")}
 
 
-def _fetch_eligible_codes(sb, user_id: str) -> set[str]:
+def _fetch_eligible_codes(sb, user_id: str, extra_categories: tuple[str, ...] = ()) -> set[str]:
     """
     Combines all eligibility gates candidates must pass to surface as a swap
     suggestion: ADAM-approved, matches the user's dietary preference, from a
@@ -239,6 +240,12 @@ def _fetch_eligible_codes(sb, user_id: str) -> set[str]:
 
     preferred_codes = _fetch_preferred_subcategory_codes(sb, user_id)
     if preferred_codes is not None:
+        if extra_categories:
+            rows = fetch_all_rows(lambda: (
+                sb.table("Recipe").select("Recipe_Code, Recipe_Category")
+                .in_("Recipe_Category", list(extra_categories)).order("Recipe_Code")
+            ))
+            preferred_codes |= {str(r["Recipe_Code"]).strip().upper() for r in rows}
         eligible &= preferred_codes
 
     eligible -= _fetch_excluded_recipe_codes(sb, user_id)
@@ -947,43 +954,36 @@ def _substitutes(base: list[Dish], i: int, pool: list[Dish], budget: Budget) -> 
 
 def _alternatives(sb, user_id: str, swap: _Swap) -> list[SwapAlternative]:
     """Combinations that would be accepted: what they asked for with one dish
-    changed, then fewer of those dishes, then the planned meal with one dish changed."""
+    changed, then fewer of those dishes, then the planned meal with one dish
+    changed, and failing all of those any one dish that fits."""
     categories = sorted({d.category for d in swap.requested + swap.replaced if d.category})
-    if not categories:
-        return []
-    eligible = _fetch_eligible_codes(sb, user_id)
+    # The plan also uses kinds of dish they did not pick at onboarding (yoghurt,
+    # say); those can be offered back in their place.
+    eligible = _fetch_eligible_codes(sb, user_id, tuple(sorted({d.category for d in swap.replaced if d.category})))
     used = {d.code for d in swap.requested + swap.replaced} | swap.kept
     rows = [
         r for r in fetch_all_rows(lambda: (
             sb.table("Recipe").select(_RECIPE_COLUMNS).in_("Recipe_Category", categories).order("Recipe_Code")
         ))
         if str(r["Recipe_Code"]).strip().upper() in eligible and str(r["Recipe_Code"]) not in used
-    ]
+    ] if categories else []
     pool = [d for d in _load_dishes(sb, [r["Recipe_Code"] for r in rows], rows).values() if d.has_energy]
 
-    options: list[SwapAlternative] = []
+    found: list[tuple[list[Dish], list[float]]] = []
     seen = {frozenset(d.code for d in swap.replaced)}   # what they already have
 
-    def add(dishes: list[Dish], quantities: Optional[list[float]]) -> None:
+    def add(dishes: list[Dish], quantities: Optional[list[float]]) -> bool:
         key = frozenset(d.code for d in dishes)
-        if not quantities or key in seen or len(options) >= _MAX_ALTERNATIVES:
-            return
-        if key & (swap.forbidden | swap.kept):
-            return
+        if not quantities or key in seen or key & (swap.forbidden | swap.kept):
+            return False
         seen.add(key)
-        gl, kcal = totals(dishes, quantities)
-        options.append(SwapAlternative(
-            text=combination_text(dishes, quantities),
-            items=[_swap_item(d, q) for d, q in zip(dishes, quantities)],
-            gl=round(gl, 2),
-            energy_kcal=round(kcal, 1),
-        ))
+        found.append((dishes, quantities))
+        return True
 
     asked = swap.requested
     for i in range(len(asked)):
         for _, dishes, quantities in _substitutes(asked, i, pool, swap.budget):
-            if not {d.code for d in dishes} & (swap.forbidden | swap.kept):
-                add(dishes, quantities)
+            if add(dishes, quantities):
                 break
     if len(asked) > 1:
         for i in range(len(asked)):
@@ -991,10 +991,38 @@ def _alternatives(sb, user_id: str, swap: _Swap) -> list[SwapAlternative]:
             add(fewer, choose_portions(fewer, swap.budget))
     planned = [_substitutes(swap.replaced, i, pool, swap.budget) for i in range(len(swap.replaced))]
     for rank in range(_MAX_ALTERNATIVES):
-        for found in planned:
-            if rank < len(found):
-                add(*found[rank][1:])
-    return options
+        for options in planned:
+            if rank < len(options):
+                add(*options[rank][1:])
+
+    def filling(option) -> bool:
+        return totals(*option)[1] >= _SUGGESTION_FLOOR * swap.budget.kcal
+
+    chosen = [o for o in found if filling(o)]
+    if not chosen:
+        singles = []
+        for dish in _load_dishes(sb, [c for c in sorted(eligible) if c not in used]).values():
+            quantities = choose_portions([dish], swap.budget) if dish.has_energy else None
+            if quantities:
+                singles.append((distance([dish], quantities, swap.budget), dish.code, dish, quantities))
+        kinds: set[str] = set()
+        for _, _, dish, quantities in sorted(singles, key=lambda o: o[:2]):
+            if dish.category not in kinds and add([dish], quantities):
+                kinds.add(dish.category)
+            if len(kinds) == _MAX_ALTERNATIVES:
+                break
+        chosen = [o for o in found if filling(o)] or found
+
+    result = []
+    for dishes, quantities in chosen[:_MAX_ALTERNATIVES]:
+        gl, kcal = totals(dishes, quantities)
+        result.append(SwapAlternative(
+            text=combination_text(dishes, quantities),
+            items=[_swap_item(d, q) for d, q in zip(dishes, quantities)],
+            gl=round(gl, 2),
+            energy_kcal=round(kcal, 1),
+        ))
+    return result
 
 
 def _replace_rows(sb, table: str, old_pkeys: list, new_rows: list[dict]) -> None:
