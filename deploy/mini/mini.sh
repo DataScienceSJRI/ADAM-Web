@@ -5,6 +5,7 @@
 #
 #   host          install Colima and tools, stop the Mac from sleeping
 #   tunnel        create the public URL, with a placeholder page behind it
+#   boot          start Colima and the tunnel when the Mac boots (asks for sudo)
 #   tunnel-check  run after a reboot: does the same URL still answer?
 #   supabase      install and start self-hosted Supabase
 #   db-export     copy schema and reference tables from production (no participant data)
@@ -99,17 +100,13 @@ cmd_host() {
         say "Starting Colima: $cpus CPUs, $mem GB of $ram GB"
         colima start --vm-type vz --mount-type virtiofs \
             --cpu "$cpus" --memory "$mem" --disk "${COLIMA_DISK_GB:-60}"
-        colima stop
-        brew services start colima
     fi
     say "Waiting for Docker"
     for i in $(seq 1 60); do
         docker info >/dev/null 2>&1 && break
         sleep 5
     done
-    docker info >/dev/null 2>&1 || die "Docker did not come up. See: brew services info colima"
-    brew services list | grep -q '^colima.*started' ||
-        say "WARNING: Colima will not start by itself. Run: colima stop && brew services start colima"
+    docker info >/dev/null 2>&1 || die "Docker did not come up. See: colima status, ~/adam/logs/colima.log"
 
     say "Power settings"
     local power="sudo pmset -a sleep 0 disksleep 0 autorestart 1"
@@ -121,9 +118,65 @@ cmd_host() {
     fi
 
     if fdesetup status | grep -q "FileVault is On"; then
-        say "FileVault is ON, so auto-login is not available. After a reboot nothing starts until someone logs in."
+        say "FileVault is ON. After a reboot nothing starts until the disk is unlocked."
     fi
-    say "Now turn on auto-login: System Settings > Users & Groups > Automatically log in as."
+    say "Next: mini.sh tunnel, then mini.sh boot so both start when the Mac boots."
+}
+
+# install_daemon NAME COMMAND [ARG...]
+# A LaunchDaemon runs at boot with nobody logged in, as the current user.
+install_daemon() {
+    local name="$1" label="local.adam.$1" plist tmp arg
+    shift
+    plist="/Library/LaunchDaemons/$label.plist"
+    tmp="$(mktemp)"
+    {
+        cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>UserName</key><string>$(id -un)</string>
+  <key>ProgramArguments</key>
+  <array>
+EOF
+        for arg in "$@"; do printf '    <string>%s</string>\n' "$arg"; done
+        cat <<EOF
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key><string>$HOME</string>
+    <key>PATH</key><string>$(brew --prefix)/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>StandardOutPath</key><string>$HOME/adam/logs/$name.log</string>
+  <key>StandardErrorPath</key><string>$HOME/adam/logs/$name.log</string>
+</dict>
+</plist>
+EOF
+    } > "$tmp"
+    plutil -lint "$tmp" >/dev/null
+    if sudo launchctl bootout "system/$label" 2>/dev/null; then sleep 5; fi
+    sudo install -m 644 -o root -g wheel "$tmp" "$plist"
+    sudo launchctl bootstrap system "$plist"
+    rm -f "$tmp"
+    say "Installed $label"
+}
+
+cmd_boot() {
+    [ "$(id -u)" != 0 ] || die "Run this as your normal user, without sudo. It asks for sudo itself."
+    need_url
+    mkdir -p "$HOME/adam/logs"
+    sudo -v
+    # Stop the copies started by hand or at login, so only one of each runs.
+    opentunnel down || true
+    colima stop || true
+    install_daemon colima "$(brew --prefix)/bin/colima" start --foreground
+    install_daemon tunnel "$(brew --prefix)/bin/opentunnel" serve
+    say "Reboot the mini, wait two minutes, then run: mini.sh tunnel-check"
 }
 
 cmd_tunnel() {
@@ -133,7 +186,8 @@ cmd_tunnel() {
             caddy:2 caddy respond --listen :8080 "adam mini ok" >/dev/null
     fi
     local out url
-    out="$(opentunnel route add 8080)"
+    # Over SSH it may fail to register a login service; the URL is what matters here.
+    out="$(opentunnel route add 8080 2>&1)" || true
     printf '%s\n' "$out"
     url="$(printf '%s\n' "$out" | grep -Eo 'https://[^[:space:]]+' | tail -n1 || true)"
     [ -n "$url" ] || die "No URL found above. Put it in mini.env as PUBLIC_URL."
@@ -141,9 +195,9 @@ cmd_tunnel() {
         say "WARNING: the URL changed from $PUBLIC_URL. Re-run 'supabase' and 'up', and rebuild the app."
     fi
     set_var "$CONF" PUBLIC_URL "$url"
-    [ -f "$HOME/Library/LaunchAgents/xyz.opentunnel.default.plist" ] ||
-        say "WARNING: the tunnel is not set to start at login. Run this again from the mini's own screen (or Screen Sharing), not plain SSH."
-    say "Saved. Open $url on your phone over mobile data, reboot the mini, then run: mini.sh tunnel-check"
+    [ -f /Library/LaunchDaemons/local.adam.tunnel.plist ] ||
+        say "The tunnel will not survive a reboot yet. Run: mini.sh boot"
+    say "Saved. Open $url on your phone over mobile data."
 }
 
 cmd_tunnel_check() {
@@ -387,13 +441,13 @@ cmd_check() {
 cmd_logs() { compose logs -f --tail=100 "$@"; }
 
 case "${1:-}" in
-    host|tunnel|tunnel-check|supabase|db-export|db-import|up|seed|check|logs)
+    host|tunnel|boot|tunnel-check|supabase|db-export|db-import|up|seed|check|logs)
         step="$1"
         shift
         "cmd_${step//-/_}" "$@"
         ;;
     *)
-        sed -n '2,16p' "$0"
+        sed -n '2,17p' "$0"
         exit 1
         ;;
 esac

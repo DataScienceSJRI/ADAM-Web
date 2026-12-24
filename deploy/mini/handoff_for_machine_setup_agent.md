@@ -49,15 +49,15 @@ Ask for one at a time, with the exact instruction, and wait.
 
 - Install Homebrew (needs a password).
 - Run the `sudo pmset` command that the `host` step prints.
-- Turn on auto-login.
+- Run `mini.sh boot` (needs a password).
 - Check the URL from a phone, and reboot the Mac.
 - Run `db-export` (needs the production password).
 - Onboard the test participant in the dashboard.
 
 ## How to work
 
-- You should be in Terminal on the mini's own screen or over Screen Sharing. Over
-  plain SSH the tunnel does not register itself to start at login.
+- Plain SSH is enough. Colima and the tunnel start at boot (`mini.sh boot`), so
+  no screen session or auto-login is needed.
 - Keep a log at `~/adam/SETUP_LOG.md` (outside the repo). After each step write
   what you did, the result and what comes next. If the file exists, read it first
   and carry on from there. A reboot ends your session, so write the log before
@@ -94,13 +94,20 @@ cp deploy/mini/hooks/pre-push .git/hooks/pre-push
 ./deploy/mini/mini.sh host
 ```
 
-Then have the owner run the `pmset` command and turn on auto-login.
-**Done when** `docker info` works and `brew services list` shows colima started.
+Then have the owner run the `pmset` command.
+**Done when** `docker info` works.
 
 ### 3. Tunnel and restart test
 
 ```sh
 ./deploy/mini/mini.sh tunnel
+```
+
+Then the owner runs this in their own terminal, so that Colima and the tunnel
+start at boot:
+
+```sh
+./deploy/mini/mini.sh boot
 ```
 
 The owner opens the URL on a phone over mobile data; it must show
@@ -112,8 +119,8 @@ start you again. After that:
 ```
 
 **Hard stop: do not continue until this passes with the same URL.** The app is
-built with that URL. If it fails, look at `opentunnel status`,
-`~/Library/LaunchAgents/xyz.opentunnel.default.plist` and `brew services list`.
+built with that URL. If it fails, look at `opentunnel status`, `colima status`,
+`~/adam/logs/` and `sudo launchctl print system/local.adam.tunnel`.
 
 Once it passes, back up the tunnel identity and tell the owner the file is a
 secret:

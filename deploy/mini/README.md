@@ -19,8 +19,8 @@ cd ADAM-Web && cp deploy/mini/hooks/pre-push .git/hooks/pre-push
 The hook refuses pushes to `main`. To update later: `git pull`, then
 `./deploy/mini/mini.sh up`.
 
-Everything below runs **on the mini**, from `~/adam/ADAM-Web`, at its own screen
-or over Screen Sharing. Install Homebrew first. To have Claude Code do the work,
+Everything below runs **on the mini**, from `~/adam/ADAM-Web`. SSH is enough:
+no screen or auto-login is needed. Install Homebrew first. To have Claude Code do the work,
 point it at [handoff_for_machine_setup_agent.md](handoff_for_machine_setup_agent.md).
 
 ## 1. Prepare the machine
@@ -29,13 +29,13 @@ point it at [handoff_for_machine_setup_agent.md](handoff_for_machine_setup_agent
 ./deploy/mini/mini.sh host
 ```
 
-Then turn on auto-login (System Settings > Users & Groups). Colima and the
-tunnel both start at login, not at boot.
+This starts Colima now. Step 2 makes it start at boot.
 
 ## 2. Tunnel and restart test
 
 ```sh
 ./deploy/mini/mini.sh tunnel        # prints the URL and saves it
+./deploy/mini/mini.sh boot          # starts both at boot; asks for sudo
 ```
 
 Open the URL on your phone over mobile data: it should say `adam mini ok`.
@@ -44,6 +44,10 @@ Reboot the mini, wait two minutes without touching it, then:
 ```sh
 ./deploy/mini/mini.sh tunnel-check
 ```
+
+`boot` installs `local.adam.colima` and `local.adam.tunnel` in
+`/Library/LaunchDaemons`. They run as your user with nobody logged in, and log to
+`~/adam/logs/`. Do not also use `brew services` or `opentunnel up`.
 
 **Do not go on until this passes with the same URL.** The app is built with it.
 
@@ -129,3 +133,11 @@ blocked paths, and export/import against a throwaway Postgres 17.
 
 Not tested: `host`, `tunnel` and `supabase` on a real mini, the image builds,
 the whole stack running together, and the export against your real schema.
+
+## If the Colima image will not download
+
+Some networks reset the download of Colima's VM image. Fetch the file named in
+the error, and its `.sha512sum`, on another machine, copy both to
+`~/adam/images`, check them with `shasum -a 512 -c`, then run
+`colima start --disk-image <file>` with the sizes from `mini.sh host`, and
+`mini.sh host` again.
