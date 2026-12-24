@@ -7,6 +7,9 @@
 :8080 {
 	header X-Robots-Tag "noindex, nofollow"
 
+	# Phones reach this through a slow relay, so send less.
+	encode gzip
+
 	route {
 		# Not for testers: API docs, webhooks, cron triggers, auth admin.
 		@closed path /ADAM/docs* /ADAM/redoc* /ADAM/openapi.json /ADAM/api/v1/whatsapp/webhook* /ADAM/api/v1/notifications/send* /auth/v1/admin*

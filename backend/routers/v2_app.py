@@ -3,10 +3,13 @@ code and adds what the app is missing; v1 itself is not changed.
 
 A missing figure is null, never a default."""
 
+import hashlib
+import json
 import math
 import os
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date as date_type, datetime, timedelta, timezone
 from functools import lru_cache
 from typing import List, Optional
@@ -18,6 +21,7 @@ from core.roles import require_admin, require_coordinator
 from core.supabase import get_supabase, fetch_all_rows
 from models.schemas import MealSlot, OnDemandReplacementRequest, SwapResponse
 from routers import daily as daily_v1
+from routers import kpi as kpi_v1
 from routers import recall as recall_v1
 from routers import recipes as recipes_v1
 from routers.v2_reading import reading_model
@@ -218,6 +222,84 @@ def get_logging_days(
             for d in dates
         ],
         "days_logged": sum(1 for d in dates if logged[d]),
+    }
+
+
+@router.get("/kpi/light", tags=["kpi"])
+def get_kpi_light(
+    plan_date: Optional[date_type] = Query(None, description="YYYY-MM-DD, defaults to today"),
+    user_id: str = Depends(get_current_user),
+):
+    """The parts of GET /kpi the app reads, under the same names and with the
+    same numbers, plus days_logged from /kpi/logging-days?days=14."""
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        logging_days = pool.submit(get_logging_days, days=14, user_id=user_id)
+        summary = kpi_v1.build_light_summary(user_id, str(plan_date or date_type.today()))
+    summary["days_logged"] = logging_days.result()["days_logged"]
+    return summary
+
+
+# ─── What has changed since the app last looked ──────────────────────────────
+
+_SYNC_DAYS = 14
+
+
+@router.get("/changes", tags=["sync"])
+def get_changes(
+    today: Optional[date_type] = Query(None, description="The phone's date; defaults to today in India"),
+    user_id: str = Depends(get_current_user),
+):
+    """A cheap check for an app that keeps its data on the phone. `plans` names
+    the plan serving each of the next 14 days. `log` has a value for each of the
+    last 14 days that changes whenever anything logged that day does: added,
+    edited, removed or reviewed by staff."""
+    today = today or datetime.now(_IST).date()
+    ahead = [str(today + timedelta(days=n)) for n in range(_SYNC_DAYS)]
+    behind = [str(today - timedelta(days=n)) for n in range(_SYNC_DAYS - 1, -1, -1)]
+    sb = get_supabase()
+
+    plans: dict = {}
+    for r in sorted(
+        fetch_all_rows(lambda: (
+            sb.table("Recommendation").select("Pkey, Date, plan_id").eq("user_id", user_id)
+            .gte("Date", ahead[0]).lte("Date", ahead[-1]).order("Pkey")
+        )),
+        key=lambda r: r.get("Pkey") or 0,
+    ):
+        plans[str(r.get("Date"))[:10]] = r.get("plan_id")   # newest row wins, as /plan/daily does
+
+    rows = fetch_all_rows(lambda: (
+        sb.table("DietRecall").select("*").eq("user_id", user_id)
+        .gte("Date", behind[0]).lte("Date", behind[-1]).order("ID")
+    ))
+    meals = {
+        m["recall_id"]: m
+        for m in fetch_all_rows(lambda: (
+            sb.table("PhotoMeal").select("*").eq("user_id", user_id).order("recall_id")
+        ))
+    }
+    ids = [r["ID"] for r in rows if r.get("ID")]
+    reviews: dict = {}
+    for start in range(0, len(ids), 100):
+        for r in (
+            sb.table("MealImageReview").select("diet_recall_id, review_status")
+            .in_("diet_recall_id", ids[start:start + 100]).execute().data or []
+        ):
+            reviews.setdefault(r["diet_recall_id"], []).append(str(r.get("review_status")))
+
+    by_day: dict = {d: [] for d in behind}
+    for r in sorted(rows, key=lambda r: str(r.get("ID"))):
+        day = str(r.get("Date"))[:10]
+        if day in by_day:
+            by_day[day].append([r, meals.get(r.get("ID")), sorted(reviews.get(r.get("ID"), []))])
+
+    return {
+        "today": str(today),
+        "plans": {d: plans.get(d) for d in ahead},
+        "log": {
+            d: hashlib.sha1(json.dumps(entries, sort_keys=True, default=str).encode()).hexdigest()[:12]
+            for d, entries in by_day.items()
+        },
     }
 
 

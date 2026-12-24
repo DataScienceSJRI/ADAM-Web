@@ -1,4 +1,5 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Optional
 
@@ -444,11 +445,19 @@ def build_gl_by_meal(user_id: str, target_date: str) -> dict:
     yesterday_date = str(date.fromisoformat(target_date) - timedelta(days=1))
     yesterday = _actual_gl_by_meal(sb, user_id, yesterday_date)
 
-    daily_gl, daily_energy = _gl_energy_daily_totals(sb, user_id, target_date)
+    eaten = _gl_energy_daily_totals(sb, user_id, target_date)
+    menu = _planned_gl_energy_daily_totals(sb, user_id, target_date)
+    return _assemble_gl_by_meal(planned, actual, yesterday, eaten, menu)
+
+
+def _assemble_gl_by_meal(planned: dict, actual: dict, yesterday: dict, eaten: tuple, menu: tuple) -> dict:
+    """build_gl_by_meal's answer from what it reads; `eaten` and `menu` are the
+    (GL, energy) totals per (date, slot) of the trend window."""
+    daily_gl, daily_energy = eaten
     trend = _weighted_avg_gl_by_meal(daily_gl, daily_energy)
     per_day_trend = _weighted_avg_gl_per_day(daily_gl, daily_energy)
 
-    planned_daily_gl, planned_daily_energy = _planned_gl_energy_daily_totals(sb, user_id, target_date)
+    planned_daily_gl, planned_daily_energy = menu
     planned_trend = _weighted_avg_gl_by_meal(planned_daily_gl, planned_daily_energy)
     planned_per_day_trend = _weighted_avg_gl_per_day(planned_daily_gl, planned_daily_energy)
 
@@ -472,6 +481,39 @@ def build_gl_by_meal(user_id: str, target_date: str) -> dict:
         "indicator": _gl_indicator(yesterday_per_day, per_day_trend),
     }
     return result
+
+
+def build_light_summary(user_id: str, target_date: str) -> dict:
+    """What the app reads from GET /kpi, with the same numbers. The reads that
+    do not depend on each other run at the same time."""
+    sb = get_supabase()
+    yesterday_date = str(date.fromisoformat(target_date) - timedelta(days=1))
+
+    def planned_today() -> dict:
+        return _planned_gl_by_meal(sb, user_id, _latest_plan_id(sb, user_id, target_date), target_date)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        nutrients = pool.submit(build_daily_nutrient_summary, user_id, target_date)
+        planned = pool.submit(planned_today)
+        actual = pool.submit(_actual_gl_by_meal, sb, user_id, target_date)
+        eaten = pool.submit(_gl_energy_daily_totals, sb, user_id, target_date)
+        menu = pool.submit(_planned_gl_energy_daily_totals, sb, user_id, target_date)
+        weight = pool.submit(_latest_weight, sb, user_id)
+
+    # Yesterday is inside the trend window, so it needs no read of its own.
+    daily_gl, _ = eaten.result()
+    yesterday = {
+        slot: round(daily_gl[(yesterday_date, slot)], 2) if (yesterday_date, slot) in daily_gl else None
+        for slot in MEAL_SLOTS
+    }
+    return {
+        "date": target_date,
+        "nutrient_summary": nutrients.result(),
+        "gl_by_meal": _assemble_gl_by_meal(
+            planned.result(), actual.result(), yesterday, eaten.result(), menu.result()
+        ),
+        "latest_weight": weight.result(),
+    }
 
 
 _GL_COMPLIANCE_TOLERANCE = 0.20   # ±20% band around planned GL
