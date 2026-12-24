@@ -11,6 +11,7 @@ from postgrest.exceptions import APIError
 
 from core.auth import get_current_user
 from main import app
+from routers import kpi
 from services import meal_matching, photo_meals
 
 KEYS = {
@@ -426,3 +427,23 @@ def test_no_key_once_the_daily_limit_is_reached(db, monkeypatch):
     db.rows["MealImageReading"].append({"user_id": "P001", "created_at": later, "model": "gpt-6-luna"})
     body = _client().get("/api/v2/reading/config").json()
     assert body["remaining_today"] == 0 and body["api_key"] is None
+
+
+def test_a_photo_meals_energy_counts_before_and_after_matching(db, monkeypatch):
+    monkeypatch.setattr("routers.kpi.get_supabase", lambda: db)
+    monkeypatch.setattr("routers.kpi.build_profile", lambda *_args: None)
+
+    def energy():
+        rows = kpi.build_daily_nutrient_summary("P001", "2026-01-05")
+        return next(r["Intake"] for r in rows if r["Nutrient"] == kpi.NUTRIENT_LABELS["Energy_ENERC_Kcal"])
+
+    _upload(_client())
+    # A row with no recipe code that is not from a photo counts for nothing, as before.
+    db.rows["DietRecall"].append(
+        {"ID": "other", "user_id": "P001", "Date": "2026-01-05", "Food_Name_desc": None, "Energy_Kcal": 999}
+    )
+    assert energy() == 325  # 100 g and 150 g at the phone's 130 kcal per 100 g
+
+    monkeypatch.setattr(meal_matching, "match_dishes", _matcher)
+    photo_meals.run_matching(_meal(db)["recall_id"], _meal(db)["revision"])
+    assert energy() == 295  # idli now from its recipe (100), sambar still from the phone (195)

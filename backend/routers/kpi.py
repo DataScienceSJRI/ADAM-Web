@@ -5,6 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from core.auth import get_current_user
 from core.supabase import get_supabase
+from services import photo_meals
 from services.data_loader import _fetch_cached
 from services.profile_builder import build_profile
 from services.recall import fetch_base_gl_map, fetch_portion_map, gl_for_quantity
@@ -144,7 +145,7 @@ def build_daily_nutrient_summary(user_id: str, target_date: str) -> list[dict]:
 
     recall_rows = (
         sb.table("DietRecall")
-        .select("Food_Name_desc, Food_Qty")
+        .select("ID, Food_Name_desc, Food_Qty, Energy_Kcal")
         .eq("user_id", user_id)
         .eq("Date", target_date)
         .execute()
@@ -155,7 +156,13 @@ def build_daily_nutrient_summary(user_id: str, target_date: str) -> list[dict]:
     # Food_Name_desc when a recipe was actually eaten or substituted).
     eaten = [r for r in recall_rows if r.get("Food_Name_desc")]
 
-    if not eaten:
+    # A dish read from a photo has no recipe code until it is matched. The
+    # phone's energy figure still counts; its other nutrients are unknown.
+    uncoded = [r for r in recall_rows if not r.get("Food_Name_desc") and r.get("Energy_Kcal") is not None]
+    photo_ids = photo_meals.row_ids(user_id, sb) if uncoded else set()
+    phone_kcal = sum(float(r["Energy_Kcal"]) for r in uncoded if r.get("ID") in photo_ids)
+
+    if not eaten and not phone_kcal:
         rows = []
         for col in NUTRIENT_COLS:
             req = daily_min.get(col)
@@ -192,6 +199,7 @@ def build_daily_nutrient_summary(user_id: str, target_date: str) -> list[dict]:
     portion_map = {t["Recipe_Code"]: t.get("Portion") for t in (tag_resp.data or [])}
 
     totals = {col: 0.0 for col in NUTRIENT_COLS}
+    totals["Energy_ENERC_Kcal"] = phone_kcal
     for r in eaten:
         code = r["Food_Name_desc"]
         recipe = recipe_map.get(code)

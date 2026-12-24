@@ -20,7 +20,7 @@ from typing import Optional
 
 from postgrest.exceptions import APIError
 
-from core.supabase import get_supabase
+from core.supabase import fetch_all_rows, get_supabase
 from see_reading.parser import parse_item
 from see_reading.prices import cost_usd
 from services import meal_matching
@@ -70,6 +70,21 @@ def find(recall_id: Optional[str], sb=None) -> Optional[dict]:
         if exc.code in _MISSING_TABLE:
             return None
         raise
+
+
+def row_ids(user_id: str, sb=None) -> set[str]:
+    """The DietRecall IDs that make up this participant's photo meals."""
+    sb = sb or get_supabase()
+    try:
+        meals = fetch_all_rows(lambda: (
+            sb.table("PhotoMeal").select("recall_id, extra_row_ids")
+            .eq("user_id", user_id).eq("state", "active").order("recall_id")
+        ))
+    except APIError as exc:
+        if exc.code in _MISSING_TABLE:
+            return set()
+        raise
+    return {i for m in meals for i in [m["recall_id"], *(m.get("extra_row_ids") or [])]}
 
 
 def find_by_review(review_id: str) -> Optional[dict]:
