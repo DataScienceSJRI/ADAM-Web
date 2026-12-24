@@ -1,0 +1,26 @@
+# mini.sh copies this into the Supabase folder as docker-compose.mini.yml.
+services:
+  # Gateway (and Studio behind it) and database: this Mac only.
+  api-gw:
+    ports: !override
+      - "127.0.0.1:8000:8000"
+  supavisor:
+    ports: !override
+      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:6543:6543"
+
+  # Named volumes instead of Mac folders: Postgres and the storage service need
+  # file ownership and extended attributes that shared folders do not reliably give.
+  db:
+    volumes:
+      - db-data:/var/lib/postgresql/data
+  storage:
+    volumes:
+      - storage-data:/var/lib/storage
+  imgproxy:
+    volumes:
+      - storage-data:/var/lib/storage
+
+volumes:
+  db-data:
+  storage-data:

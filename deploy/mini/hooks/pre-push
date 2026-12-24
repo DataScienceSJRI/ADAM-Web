@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuses any push to main from this clone.
+# Install with: cp deploy/mini/hooks/pre-push .git/hooks/pre-push
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        echo "Refused: this clone must never push to main." >&2
+        exit 1
+    fi
+done
+exit 0

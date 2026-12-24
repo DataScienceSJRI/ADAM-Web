@@ -1,0 +1,55 @@
+# Mac mini test server, layered on the repo's docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/mini/compose.override.yml up -d
+# Paths are relative to the repo root. mini.sh writes the .env these read.
+services:
+  redis:
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+
+  backend:
+    restart: unless-stopped
+    mem_limit: 2g
+    networks: [default, supabase]
+
+  plan-worker:
+    restart: unless-stopped
+    mem_limit: 2g
+    networks: [default, supabase]
+
+  food-id-worker:
+    restart: unless-stopped
+    mem_limit: 1g
+    networks: [default, supabase]
+
+  dashboard:
+    build:
+      context: ./frontend
+      dockerfile: ../deploy/mini/Dockerfile.dashboard
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?run mini.sh up}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?run mini.sh up}
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8000
+    networks: [default, supabase]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./deploy/mini/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: [backend, dashboard]
+    networks: [default, supabase]
+
+volumes:
+  redis_data:
+
+networks:
+  # Created by the Supabase stack, so start Supabase first.
+  supabase:
+    external: true
+    name: supabase_default

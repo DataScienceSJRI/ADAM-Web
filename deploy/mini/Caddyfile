@@ -1,0 +1,30 @@
+{
+	auto_https off
+	admin off
+}
+
+# The only thing the tunnel reaches.
+:8080 {
+	header X-Robots-Tag "noindex, nofollow"
+
+	route {
+		# Not for testers: API docs, webhooks, cron triggers, auth admin.
+		@closed path /ADAM/docs* /ADAM/redoc* /ADAM/openapi.json /ADAM/api/v1/whatsapp/webhook* /ADAM/api/v1/notifications/send* /auth/v1/admin*
+		respond @closed 404
+
+		# Supabase: only what the app and dashboard use. Studio stays private.
+		@supabase path /rest/v1/* /auth/v1/* /storage/v1/*
+		reverse_proxy @supabase api-gw:8000 {
+			header_up X-Forwarded-Proto https
+		}
+
+		# Same path layout as production: /ADAM/api/... reaches the backend as /api/...
+		handle_path /ADAM/* {
+			reverse_proxy backend:8000
+		}
+
+		reverse_proxy dashboard:3000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

@@ -1,0 +1,24 @@
+# Production build of the dashboard (frontend/Dockerfile runs the dev server).
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+RUN npm ci
+
+COPY . .
+
+# NEXT_PUBLIC_* values are baked in at build time. BACKEND_URL is set here too,
+# so the code's fallback to the production backend can never apply.
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    BACKEND_URL=http://backend:8000 \
+    NEXT_TELEMETRY_DISABLED=1
+
+RUN npm run build
+
+EXPOSE 3000
+
+CMD ["npm", "run", "start"]
