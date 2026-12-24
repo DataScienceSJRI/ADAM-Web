@@ -12,6 +12,7 @@ from core.redis_client import (
     get_redis,
 )
 from models.schemas import GeneratePlanRequest
+from services import plan_log
 
 logger = logging.getLogger("backend.services.plan_worker")
 
@@ -20,14 +21,16 @@ def run_plan_job(user_id: str, body: dict, profile: dict) -> None:
     from routers.plan import _run_plan_background
 
     request = GeneratePlanRequest(**body)
-    logger.info(
-        "Starting plan job for user_id=%s onboarding_id=%s",
-        user_id,
-        request.onboarding_id,
-    )
     start_date_iso = body.get("start_date")
     start_date = date.fromisoformat(start_date_iso) if start_date_iso else None
-    _run_plan_background(user_id=user_id, body=request, profile=profile, start_date=start_date)
+    with plan_log.capture(user_id):
+        logger.info(
+            "Starting plan job for user_id=%s onboarding_id=%s week=%s",
+            user_id,
+            request.onboarding_id,
+            request.week_no,
+        )
+        _run_plan_background(user_id=user_id, body=request, profile=profile, start_date=start_date)
 
 
 def run_auto_next_week_job(user_id: str, onboarding_id: str, week_no: int, start_date_iso: str) -> None:
@@ -70,12 +73,14 @@ def run_auto_next_week_job(user_id: str, onboarding_id: str, week_no: int, start
         return
 
     request = GeneratePlanRequest(week_no=week_no, onboarding_id=onboarding_id)
-    _run_plan_background(
-        user_id=user_id,
-        body=request,
-        profile=profile,
-        start_date=date.fromisoformat(start_date_iso),
-    )
+    with plan_log.capture(user_id):
+        logger.info("Generating week %d plan for user_id=%s", week_no, user_id)
+        _run_plan_background(
+            user_id=user_id,
+            body=request,
+            profile=profile,
+            start_date=date.fromisoformat(start_date_iso),
+        )
 
 
 def run_day4_checkin_job(user_id: str) -> None:

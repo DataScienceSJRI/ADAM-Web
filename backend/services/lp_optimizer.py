@@ -2229,6 +2229,10 @@ def run_lp(
     gap_rel = float((profile or {}).get("_solver_gap_rel_override", 0.3))
     solver = PULP_CBC_CMD(timeLimit=int(time_limit_sec), gapRel=gap_rel, threads=6)
     t_lp = time.time()
+    logger.info(
+        "LP solver started: %d variables, %d constraints, time limit %ds",
+        len(model.variables()), len(model.constraints), int(time_limit_sec),
+    )
     _ = model.solve(solver)
     status = str(LpStatus.get(model.status, model.status))
     logger.info("LP solver finished: status=%s [%.1fs]", status, time.time() - t_lp)

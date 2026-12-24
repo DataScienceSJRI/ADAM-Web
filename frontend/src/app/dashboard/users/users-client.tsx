@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatIST } from "@/lib/utils";
 import { QrCode } from "@/components/qr-code";
+import { PlanLogSheet } from "@/components/plan-log-sheet";
 
 const ACTIVATION_KEYWORD = "START ADAM";
 const BOT_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_BOT_NUMBER ?? "";
@@ -156,6 +157,7 @@ export function UsersClient({
   const [created, setCreated] = useState<CreatedUser | null>(null);
   const [isAdmin] = useState(initialIsAdmin);
   const [linkingUser, setLinkingUser] = useState<Participant | null>(null);
+  const [logParticipant, setLogParticipant] = useState<Participant | null>(null);
   const [waPhone, setWaPhone] = useState("");
   const [waSubmitting, setWaSubmitting] = useState(false);
   const [waError, setWaError] = useState<string | null>(null);
@@ -581,9 +583,13 @@ export function UsersClient({
                             Onboard
                           </Link>
                         ) : inProgress ? (
-                          <span className="rounded-xl bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                            In progress
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setLogParticipant(p)}
+                            className="rounded-xl border bg-background/70 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+                          >
+                            Show logs
+                          </button>
                         ) : null}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -601,6 +607,12 @@ export function UsersClient({
                                 <Link href={`/dashboard/preferences?user=${encodeURIComponent(p.user_id)}`}>
                                   Preferences
                                 </Link>
+                              </DropdownMenuItem>
+                            )}
+                            {p.plan_status && !inProgress && (
+                              // Opened after the menu has closed, or the two fight over focus.
+                              <DropdownMenuItem onSelect={() => setTimeout(() => setLogParticipant(p), 0)}>
+                                Plan logs
                               </DropdownMenuItem>
                             )}
                             {!p.whatsapp_phone && (
@@ -662,6 +674,8 @@ export function UsersClient({
           </div>
         </div>
       )}
+
+      <PlanLogSheet participant={logParticipant} onClose={() => setLogParticipant(null)} />
 
       {/* Add participant modal */}
       {showModal && (

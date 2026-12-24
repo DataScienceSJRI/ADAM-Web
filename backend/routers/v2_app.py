@@ -6,6 +6,7 @@ A missing figure is null, never a default."""
 import math
 import os
 import subprocess
+import time
 from datetime import date as date_type, timedelta
 from functools import lru_cache
 from typing import List, Optional
@@ -13,13 +14,14 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.auth import get_current_user
+from core.roles import require_admin
 from core.supabase import get_supabase, fetch_all_rows
 from models.schemas import MealSlot
 from routers import daily as daily_v1
 from routers import recall as recall_v1
 from routers import recipes as recipes_v1
 from routers.v2_reading import reading_model
-from services import photo_meals
+from services import photo_meals, plan_log
 from services.replacement import _fetch_current_quantities
 
 router = APIRouter()
@@ -285,6 +287,35 @@ def get_recall_history_v2(
             entry.update(_photo_meal_fields(meal))
         items.append(entry)
     return {"items": items, "total": len(rows)}
+
+
+# ─── Plan generation, for developers ──────────────────────────────────────────
+
+@router.get("/plan/log", tags=["developer"])
+def get_plan_log(
+    user_id: str = Query(...),
+    _caller: str = Depends(get_current_user),
+    _role: str = Depends(require_admin),
+):
+    """Where one participant's latest plan run is, and what it printed."""
+    session = (
+        get_supabase().table("BE_Onboarding_Sessions").select("plan_status")
+        .eq("user_id", user_id).order("created_at", desc=True).limit(1).execute().data
+    )
+    try:
+        lines, started_at = plan_log.read(user_id), plan_log.started_at(user_id)
+        job, available = plan_log.job_state(user_id), True
+    except Exception:  # Redis is down: the status is still worth showing
+        lines, started_at, job, available = [], None, None, False
+    return {
+        "user_id": user_id,
+        "plan_status": session[0].get("plan_status") if session else None,
+        "job": job,
+        "started_at": started_at,
+        "lines": lines,
+        "log_available": available,
+        "now": time.time(),
+    }
 
 
 # ─── Outside food ─────────────────────────────────────────────────────────────
