@@ -495,7 +495,7 @@ function RecipeSearchPicker({
             onChange={(e) => onChange({ gi: e.target.value })}
             disabled={disabled}
             placeholder="recipe's"
-            className="w-20 h-11 rounded-xl border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 tabular-nums"
+            className="h-11 w-28 rounded-xl border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 tabular-nums"
           />
         </label>
       )}

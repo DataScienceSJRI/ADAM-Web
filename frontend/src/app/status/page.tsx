@@ -435,7 +435,7 @@ function StatCard({
       </div>
       <div className="min-w-0">
         <p className={`text-[22px] font-bold leading-[26px] ${tone ?? ""}`}>{value}</p>
-        <p className="text-[13px] text-muted-foreground truncate">{label}</p>
+        <p className="text-[13px] leading-tight text-muted-foreground">{label}</p>
       </div>
     </div>
   );
@@ -494,7 +494,7 @@ function MiniStrip({ points, dotClass, onExpand }: { points: StripPoint[]; dotCl
               <span
                 key={i}
                 title={pt.tooltip}
-                className={`h-[15px] w-[15px] 2xl:h-[17px] 2xl:w-[17px] rounded-[4px] shrink-0 flex items-center justify-center text-[10px] font-medium leading-none tabular-nums ${
+                className={`h-[14px] w-[14px] 2xl:h-[17px] 2xl:w-[17px] rounded-[4px] shrink-0 flex items-center justify-center text-[10px] font-medium leading-none tabular-nums ${
                   pt.pending
                     ? PENDING_REVIEW_DOT
                     : pt.level < 0
@@ -505,7 +505,7 @@ function MiniStrip({ points, dotClass, onExpand }: { points: StripPoint[]; dotCl
                 {parseUTCDate(pt.date).getUTCDate()}
               </span>
             ) : (
-              <span key={i} className="h-[15px] w-[15px] 2xl:h-[17px] 2xl:w-[17px] shrink-0" />
+              <span key={i} className="h-[14px] w-[14px] 2xl:h-[17px] 2xl:w-[17px] shrink-0" />
             )
           )}
         </div>
@@ -699,7 +699,7 @@ function MealComplianceTable({ participants }: { participants: ParticipantOvervi
       <div className="flex overflow-x-auto">
         {/* Sticky row-label column */}
         <div className="shrink-0 w-24 border-r bg-muted/10">
-          <div className="h-[68px] border-b" />
+          <div className="h-[78px] border-b" />
           {MEAL_LOGGING_ROWS.map((row) => (
             <div key={row.key} className="h-12 flex items-center px-3 text-sm font-medium border-t">
               {row.label}
@@ -713,7 +713,7 @@ function MealComplianceTable({ participants }: { participants: ParticipantOvervi
             <div key={p.user_id} className="border-r last:border-r-0">
               <div
                 title={p.display_name ?? p.participant_id ?? p.user_id}
-                className="h-[68px] flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1"
+                className="h-[78px] flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1"
               >
                 <span
                   title={p.display_name ?? p.participant_id ?? p.user_id}
@@ -809,7 +809,7 @@ function GlTable({ participants }: { participants: ParticipantOverview[] }) {
 
       <div className="flex overflow-x-auto">
         <div className="shrink-0 w-24 border-r bg-muted/10">
-          <div className="h-[92px] border-b" />
+          <div className="h-[116px] 2xl:h-[100px] border-b" />
           {MEAL_ROWS.map((row) => (
             <div key={row.key} className="h-12 flex items-center px-3 text-sm font-medium border-t">
               {row.label}
@@ -822,7 +822,7 @@ function GlTable({ participants }: { participants: ParticipantOverview[] }) {
             <div key={p.user_id} className="border-r last:border-r-0">
               <div
                 title={p.display_name ?? p.participant_id ?? p.user_id}
-                className="h-[92px] flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1.5"
+                className="h-[116px] 2xl:h-[100px] flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1.5"
               >
                 <span
                   title={p.display_name ?? p.participant_id ?? p.user_id}

@@ -129,7 +129,7 @@ export function BasicDetailsForm({
         <CardTitle>Basic Details</CardTitle>
         <CardDescription>Tell us a little about yourself.</CardDescription>
       </CardHeader>
-      <CardContent className="grid content-start gap-x-6 gap-y-7 md:grid-cols-2 lg:grid-cols-5 [&_label]:text-[15px]">
+      <CardContent className="grid content-start gap-x-6 gap-y-7 md:grid-cols-2 lg:grid-cols-5 [&_label]:text-[15px] [&_.space-y-1\.5>label]:block [&_.space-y-1\.5]:space-y-2">
         <div className="contents">
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Age</label>
