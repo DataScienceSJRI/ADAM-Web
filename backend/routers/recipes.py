@@ -6,8 +6,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.auth import get_current_user
-from core.supabase import get_supabase
+from core.supabase import fetch_all_rows, get_supabase
 from models.schemas import LikedRecipesResponse, ReactionResponse, ReactionType
+from services import recipe_search
 
 logger = logging.getLogger("backend.routers.recipes")
 
@@ -71,8 +72,11 @@ def _resolve_allowed_codes(sb, meal_slot: Optional[str]) -> Optional[list]:
     slot_col = _SLOT_COL_MAP.get(meal_slot.lower())
     if not slot_col:
         return None
-    tag_resp = sb.table("RecipeTagging").select("Recipe_Code").eq(slot_col, "1").execute()
-    return [r["Recipe_Code"] for r in (tag_resp.data or [])]
+    # Paged: a meal slot has more recipes than one reply can hold.
+    rows = fetch_all_rows(lambda: (
+        sb.table("RecipeTagging").select("Recipe_Code").eq(slot_col, "1").order("Recipe_Code")
+    ))
+    return [r["Recipe_Code"] for r in rows]
 
 
 def _fuzzy_search_rows(sb, search_term: str, categories: Optional[list] = None) -> Optional[list]:
@@ -140,6 +144,11 @@ def _search_and_paginate(
 ) -> dict:
     """categories: Recipe_Category codes to keep (api/v2 only); None means no filter."""
     offset = (page - 1) * page_size
+    if search_term:
+        found = recipe_search.search(search_term, meal_slot, categories, offset, page_size)
+        if found is not None:
+            return _page(page, page_size, *found)
+
     allowed_codes = _resolve_allowed_codes(sb, meal_slot)
     excluded_codes = _excluded_duplicate_codes(sb)
     fields = "Recipe_Code, Recipe_Name, Recipe_Category"
@@ -186,6 +195,10 @@ def _search_and_paginate(
             query = query.order("Recipe_Name").order("Recipe_Code")
         page_rows = query.range(offset, offset + page_size - 1).execute().data or []
 
+    return _page(page, page_size, total, [_clean(r) for r in page_rows])
+
+
+def _page(page: int, page_size: int, total: int, rows: list) -> dict:
     total_pages = max(1, -(-total // page_size))
     return {
         "page": page,
@@ -194,7 +207,7 @@ def _search_and_paginate(
         "total_pages": total_pages,
         "has_prev": page > 1,
         "has_next": page < total_pages,
-        "recipes": [_clean(r) for r in page_rows],
+        "recipes": rows,
     }
 
 

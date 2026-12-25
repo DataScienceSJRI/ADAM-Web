@@ -2,6 +2,7 @@ import os
 import time
 import logging
 import threading
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from pathlib import Path
 load_dotenv(Path(__file__).parent / ".env", override=True)
@@ -12,6 +13,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from routers import auth, profile, plan, daily, reaction, recall, activity, recipes, notifications, kpi, users, feedback, weight, preferences, whatsapp_router, status_dashboard, outside_food, low_cal_options, v2_app, v2_reading
+from services import recipe_search
 
 _log_handlers: list[logging.Handler] = [logging.StreamHandler()]
 _log_file = os.getenv("BACKEND_LOG_FILE")
@@ -72,7 +74,14 @@ _tags_metadata = [
 
 _root_path = os.environ.get("ROOT_PATH", "")
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    recipe_search.start()
+    yield
+
+
 app = FastAPI(
+    lifespan=_lifespan,
     title="ADAM API",
     version="1.1.0",
     root_path=_root_path,

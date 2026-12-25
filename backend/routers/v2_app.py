@@ -143,6 +143,8 @@ def _with_facts(sb, page: dict) -> dict:
         recipes.append({
             "recipe_code": row.get("Recipe_Code"),
             "recipe_name": row.get("Recipe_Name"),
+            # The other name that found this recipe, when the title does not show why.
+            "matched_name": row.get("matched_name"),
             "recipe_category": row.get("Recipe_Category"),
             "description": fact.get("description"),
             "unit": fact.get("unit"),
