@@ -814,18 +814,34 @@ def get_preapproved_replacements(
         )
         per_recipe_new_mapping.append((new_mapping_alts, budget))
 
+    # A combination is judged as a whole, the way the swap request judges it:
+    # against every dish it takes out, including one with no alternative of its
+    # own, at the amount the plan has.
+    replaced = [str(rc).strip() for rc in recipe_codes if rc not in outside_food_codes]
+    amounts = [
+        (str(r.get("Food_Name_desc") or ""), float(r.get("Food_Qty") or 1.0))
+        for r in slot_rows if str(r.get("Food_Name_desc") or "") in replaced
+    ]
+    in_plan = {code for code, _ in amounts}
+    amounts += [
+        (code, qty) for code, qty in zip((str(rc).strip() for rc in recipe_codes), resolved_quantities)
+        if code in replaced and code not in in_plan
+    ]
+    originals = _load_dishes(sb, replaced)
+    whole = Budget()
+    for code, qty in amounts:
+        if code in originals:
+            whole += _planned_budget(originals[code], qty)
+
     def _transpose(per_recipe: list[tuple[list[Dish], Budget]]) -> list[list[RecipeWithQty]]:
-        # A combination is judged as a whole, the way the swap request judges it.
         result: list[list[RecipeWithQty]] = []
         for i in range(3):
             picks: dict[str, Dish] = {}
-            budget = Budget()
-            for alts, original in per_recipe:
+            for alts, _ in per_recipe:
                 if i < len(alts):
                     picks.setdefault(alts[i].code, alts[i])
-                    budget += original
             dishes = list(picks.values())
-            quantities = choose_portions(dishes, budget)
+            quantities = choose_portions(dishes, whole)
             if quantities:
                 result.append([_item(d, q) for d, q in zip(dishes, quantities)])
         return result

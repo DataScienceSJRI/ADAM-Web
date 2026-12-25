@@ -305,6 +305,21 @@ def test_ready_options_are_ones_the_request_accepts(env):
         ]
 
 
+def test_an_offer_for_two_dishes_is_sized_like_the_request_that_saves_it(env):
+    # Nothing can stand in for the dal, but taking the offer still removes it.
+    with (
+        patch.object(service, "_fetch_companion_subcategories", return_value=set()),
+        patch.object(service, "_fetch_eligible_codes", return_value={"IDLI"}),
+    ):
+        offered = service.get_preapproved_replacements(
+            "2026-12-24", 1, MealSlot.DINNER, ["DOSA", "DAL"], "u")
+    assert offered.same_category
+    card = [(i.recipe_code, i.quantity) for i in offered.same_category[0]]
+    made = ask(["IDLI"], ["DOSA", "DAL"])
+    assert [(i.recipe_code, i.quantity) for i in made.combination] == card
+    assert meal(env.db) == dict(card)
+
+
 def test_a_meal_far_smaller_than_the_planned_one_is_not_suggested(env):
     env.db.tables = _db(planned=(("RICE", 1.0), ("DAL", 1.0))).tables   # 420 kcal
     result = ask(["CHICKEN", "PANEER"], ["RICE", "DAL"])
