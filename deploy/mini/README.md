@@ -122,11 +122,11 @@ ssh -L 8800:127.0.0.1:8000 USER@MINI
 **Logs:** `./deploy/mini/mini.sh logs backend` (or `plan-worker`, `dashboard`, `caddy`).
 
 **Recipe pictures:** Caddy serves `~/adam/static` at `/static/`. The app asks for
-`/static/VD/food_images_large/<Recipe_Code>.jpg`. Pictures are not in git; copy
-them from your Mac, no restart needed:
+`/static/VD/food_images_large/<Recipe_Code>.webp` (older builds ask for `.jpg`).
+Pictures are not in git; copy them from your Mac, no restart needed:
 
 ```sh
-rsync -av --include='*.jpg' --exclude='*' PICTURES/ USER@MINI:adam/static/VD/food_images_large/
+rsync -av --include='*.webp' --include='*.jpg' --exclude='*' PICTURES/ USER@MINI:adam/static/VD/food_images_large/
 ```
 
 **Start the database over** (deletes all test data):
