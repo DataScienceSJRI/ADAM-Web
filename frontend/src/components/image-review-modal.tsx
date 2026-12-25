@@ -6,6 +6,7 @@ import {
   ExternalLink, ChevronLeft, ChevronRight, Search, Plus, Trash2,
 } from "lucide-react";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
+import { typedNote } from "@/lib/notes";
 import { invalidateReviews } from "@/lib/use-reviews";
 import { ParticipantMeal, phoneMeal, type PhotoMealDetail } from "@/components/photo-meal";
 
@@ -1177,7 +1178,7 @@ export function ImageReviewModal({
                         ) : (
                           <>
                             <p className="text-sm font-medium break-words">{l.Food_Name ?? "—"}</p>
-                            {l.notes && l.notes !== "changed" && (
+                            {typedNote(l.notes) && (
                               <p className="text-xs text-muted-foreground italic">&ldquo;{l.notes}&rdquo;</p>
                             )}
                             <div className="flex items-center justify-between pt-0.5">

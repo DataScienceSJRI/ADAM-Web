@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
+import { typedNote } from "@/lib/notes";
 import { useReviewsMap } from "@/lib/use-reviews";
 import { RailNote, RecruitedBy } from "@/components/recruited-by";
 
@@ -526,7 +527,7 @@ function MealSlotCard({
                       )}
                     </div>
                   )}
-                  {l.notes && l.notes !== "changed" && (
+                  {typedNote(l.notes) && (
                     <p className="text-muted-foreground italic">&ldquo;{l.notes}&rdquo;</p>
                   )}
                   {i < shown.length - 1 && <div className="border-t my-1" />}
