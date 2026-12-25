@@ -234,6 +234,50 @@ def search_recipes_v2(
     ))
 
 
+def _amount(value) -> Optional[float]:
+    """A nutrient figure. Unlike _positive, zero is a real value."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) and number >= 0 else None
+
+
+def _rounded(value: Optional[float], digits: int) -> Optional[float]:
+    return None if value is None else round(value, digits)
+
+
+@router.get("/recipes/{recipe_code}/facts", tags=["recipes"])
+def get_recipe_nutrition(recipe_code: str, _user_id: str = Depends(get_current_user)):
+    """Energy, macros and Glycemic Load of one full portion. GL is GI_Avg x
+    carbohydrate / 100 with the recipe's subcategory GI; there is no default GI."""
+    sb = get_supabase()
+    rows = sb.table("Recipe").select(
+        "Recipe_Code, Recipe_Category, Energy_ENERC_KJ, Protein_PROTCNT_g, Carbohydrate_g, TotalFat_FATCE_g"
+    ).eq("Recipe_Code", recipe_code).execute().data or []
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"Recipe '{recipe_code}' not found")
+    recipe = rows[0]
+
+    gi = None
+    if recipe.get("Recipe_Category"):
+        gi_rows = sb.table("SubCategory_foods_GI_GL").select("GI_Avg").eq(
+            "Code", recipe["Recipe_Category"]
+        ).execute().data or []
+        gi = _amount(gi_rows[0].get("GI_Avg")) if gi_rows else None
+
+    kj = _amount(recipe.get("Energy_ENERC_KJ"))
+    carbs = _amount(recipe.get("Carbohydrate_g"))
+    return {
+        "recipe_code": recipe["Recipe_Code"],
+        "energy_kcal": _rounded(None if kj is None else kj / _KJ_PER_KCAL, 1),
+        "protein_g": _rounded(_amount(recipe.get("Protein_PROTCNT_g")), 2),
+        "carbs_g": _rounded(carbs, 2),
+        "fat_g": _rounded(_amount(recipe.get("TotalFat_FATCE_g")), 2),
+        "gl": _rounded(None if gi is None or carbs is None else gi * carbs / 100, 2),
+    }
+
+
 # ─── Logging days ─────────────────────────────────────────────────────────────
 
 _TIMINGS_TO_SLOT = {"breakfast": "breakfast", "lunch": "lunch", "dinner": "dinner", "snack": "snacks", "snacks": "snacks"}
