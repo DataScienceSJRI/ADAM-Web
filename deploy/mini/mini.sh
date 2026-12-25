@@ -367,7 +367,7 @@ EOF
 
 cmd_up() {
     write_app_env
-    mkdir -p "$MINI_DIR/npm-cache"
+    mkdir -p "$MINI_DIR/npm-cache" "$REPO_DIR/../static"
     say "Building"
     compose build
     # Only now drop the placeholder page, so a failed build leaves it serving.

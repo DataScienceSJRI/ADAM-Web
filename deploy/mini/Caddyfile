@@ -26,6 +26,13 @@
 			reverse_proxy backend:8000
 		}
 
+		# Recipe pictures, at the path the app uses on production. The files
+		# live in ~/adam/static on the mini, copied over SSH, not in git.
+		handle_path /static/* {
+			root * /srv/static
+			file_server
+		}
+
 		reverse_proxy dashboard:3000 {
 			header_up X-Forwarded-Proto https
 		}
