@@ -43,6 +43,11 @@ def get_profile(user_id: str = Depends(get_current_user)):
     )
 
 
+def _text(value: str | None) -> str | None:
+    """The shipped app sends "" for a field it has no value for: not a change."""
+    return value if value and value.strip() else None
+
+
 def _to_timestamptz(t: str | None) -> str | None:
     """Coerce a bare time string like '08:30:00' to a valid timestamptz for Postgres."""
     if not t:
@@ -76,24 +81,25 @@ def update_profile(body: UserProfileUpdateRequest, user_id: str = Depends(get_cu
     sb = get_supabase()
 
     basic_fields = {
-        "Age": int(body.age) if body.age is not None else None,
-        "Gender": body.gender,
-        "Weight": int(body.weight) if body.weight is not None else None,
-        "Height": int(body.height) if body.height is not None else None,
-        "Hba1c": body.hba1c,
-        "Activity_levels": body.activity_level,
+        # 0 is what the shipped app sends for a missing number.
+        "Age": int(body.age) if body.age else None,
+        "Gender": _text(body.gender),
+        "Weight": int(body.weight) if body.weight else None,
+        "Height": int(body.height) if body.height else None,
+        "Hba1c": body.hba1c or None,
+        "Activity_levels": _text(body.activity_level),
         "profile_url": body.profile_url,
     }
     basic_update = {k: v for k, v in basic_fields.items() if v is not None}
 
     detail_fields = {
-        "diet_restrictions": body.diet_restrictions,
-        "dietary_type": body.dietary_type,
+        "diet_restrictions": _text(body.diet_restrictions),
+        "dietary_type": _text(body.dietary_type),
         "non_veg_days": body.non_veg_days,
         "non_veg_types": body.non_veg_types,
-        "breakfast_time": _to_timestamptz(body.breakfast_time),
-        "lunch_time": _to_timestamptz(body.lunch_time),
-        "dinner_time": _to_timestamptz(body.dinner_time),
+        "breakfast_time": _to_timestamptz(_text(body.breakfast_time)),
+        "lunch_time": _to_timestamptz(_text(body.lunch_time)),
+        "dinner_time": _to_timestamptz(_text(body.dinner_time)),
         "step_count": body.step_count,
     }
     detail_update = {k: v for k, v in detail_fields.items() if v is not None}
