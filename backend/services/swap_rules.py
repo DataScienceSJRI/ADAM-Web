@@ -126,12 +126,17 @@ def _join(items: Iterable[str]) -> str:
     return f"{', '.join(items[:-1])} and {items[-1]}"
 
 
+_SIZE_UNITS = {"regular", "medium", "large", "small"}
+
+
 def amount_text(dish: Dish, quantity: float) -> str:
-    """"0.5 cup of Rice", "2 Idli"."""
+    """"0.5 cup of Rice", "2 pieces of Idli", "1 medium serving of Dosa"."""
     amount = dish.amount(quantity)
     unit = dish.unit.strip().lower()
     if unit == "number":
-        return f"{amount:g} {dish.name}"
+        unit = "piece"
+    elif unit in _SIZE_UNITS:
+        unit += " serving"
     if amount > 1:
         if unit.endswith(("ch", "sh", "ss", "x")):
             unit += "es"

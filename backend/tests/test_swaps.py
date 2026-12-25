@@ -193,7 +193,10 @@ def test_nothing_under_half_a_unit_is_chosen_or_named_in_a_refusal():
 def test_amounts_read_in_the_recipes_own_units():
     assert amount_text(_dish(), 0.5) == "0.5 cup of Rice"
     assert amount_text(_dish(), 1.5) == "1.5 cups of Rice"
-    assert amount_text(_dish(name="Idli", unit="Number", portion=2), 1.0) == "2 Idli"
+    assert amount_text(_dish(name="Idli", unit="Number", portion=2), 1.0) == "2 pieces of Idli"
+    assert amount_text(_dish(name="Idli", unit="number"), 1.0) == "1 piece of Idli"
+    assert amount_text(_dish(name="Dosa", unit="Medium"), 2) == "2 medium servings of Dosa"
+    assert amount_text(_dish(name="Dosa", unit="Regular"), 1) == "1 regular serving of Dosa"
     assert amount_text(_dish(unit="Glass", name="Milk"), 2) == "2 glasses of Milk"
 
 
