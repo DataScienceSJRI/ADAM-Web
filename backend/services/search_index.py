@@ -26,6 +26,8 @@ _NOT_WORD = re.compile(r"\brecipes?\b|[^a-z0-9]+")
 _ASPIRATE = re.compile(r"([bdgjkpt])h")
 _DOUBLE = re.compile(r"([a-z])\1+")
 _LETTERS = str.maketrans("wyz", "vij")
+# Common misspellings (after folding) that the rules above do not bring together.
+_SPELLINGS = {"paner": "panir"}
 
 # How much one query word is worth, by the way it matched.
 _EXACT, _PREFIX, _ONE_TYPO, _TWO_TYPOS, _PREFIX_TYPO = 1.0, 0.85, 0.7, 0.5, 0.55
@@ -37,21 +39,29 @@ _CLOSE_ENOUGH = 70  # last resort: how alike a whole name must be, out of 100
 # The imported US foods rank below Indian recipes, and their generated names are the noisiest.
 _IMPORTED, _IMPORTED_ALTERNATE = 0.15, 0.3
 _FEW = 5  # with fewer full matches than this, also offer recipes matching most words
+_PARTIAL = 20  # how many of those
+_PHRASE_BONUS = 0.1  # the title holds the words together, in the order typed
+
+
+def plain(text: str) -> list:
+    """The words of a name or a query, lower case and without punctuation."""
+    text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return _NOT_WORD.sub(" ", text).split()
 
 
 def fold(text: str) -> str:
     """The spelling-neutral form of a name or a query."""
-    text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
     words = []
-    for word in _NOT_WORD.sub(" ", text).split():
+    for word in plain(text):
         word = _ASPIRATE.sub(r"\1", word).replace("ee", "i").replace("oo", "u").translate(_LETTERS)
+        word = word.replace("ck", "k")  # chicken/chiken
         word = _DOUBLE.sub(r"\1", word)
         if len(word) >= 4 and word.endswith(("ai", "ei")):
             # dosai/dosa, vadai/vada; chutney/chutni
             word = word[:-2] + ("a" if word.endswith("ai") else "i")
         if len(word) >= 6 and word.endswith("ete"):
             word = word[:-1]  # omelette/omelet
-        words.append(word)
+        words.append(_SPELLINGS.get(word, word))
     return " ".join(words)
 
 
@@ -114,7 +124,7 @@ class SearchIndex:
         # starting with a prefix are one contiguous slice.
         postings: dict = {}
         for name_id, key in enumerate(keys):
-            for word in set(key.split()):
+            for word in set(key.split()) | set(plain(texts[name_id])):
                 postings.setdefault(word, []).append(name_id)
         self.words = sorted(postings)
         self.word_start = np.zeros(len(self.words) + 1, dtype=np.int64)
@@ -130,6 +140,7 @@ class SearchIndex:
         order = sorted(range(self.n), key=keys.__getitem__)
         self.sorted_keys = [keys[i] for i in order]
         self.sorted_ids = np.array(order, dtype=np.int32)
+        self.titles = [f" {keys[i]} " for i in starts]
 
         # Tie-breaks between equally good recipes.
         self.relevance = np.array([relevance.get(c, math.inf) for c in self.codes])
@@ -154,8 +165,9 @@ class SearchIndex:
         hits = process.extract(token, choices, scorer=OSA.distance, score_cutoff=limit, limit=None)
         return [(w, int(d)) for _, d, w in hits]
 
-    def _match_word(self, token: str) -> np.ndarray:
-        """Per name, the best weight with which any of its words matches `token`."""
+    def _match_word(self, token: str, typed: str) -> np.ndarray:
+        """Per name, the best weight with which any of its words matches `token`,
+        the folded form of what was `typed`."""
         out = np.zeros(self.n, dtype=np.float32)
         lo = bisect_left(self.words, token)
         hi = bisect_left(self.words, token + "\x7f")
@@ -178,6 +190,12 @@ class SearchIndex:
                     out[self._slice(w)] = _ONE_TYPO if d == 1 else _TWO_TYPOS
         if hi > lo:
             out[self.postings[self.word_start[lo]:self.word_start[hi]]] = _PREFIX
+        if typed != token:
+            start = bisect_left(self.words, typed)
+            end = bisect_left(self.words, typed + "\x7f")
+            if end > start:
+                ids = self.postings[self.word_start[start]:self.word_start[end]]
+                out[ids] = np.maximum(out[ids], _PREFIX)
         if exact is not None:
             out[self._slice(exact)] = _EXACT
         return out
@@ -200,16 +218,20 @@ class SearchIndex:
 
     # -- the query ----------------------------------------------------------
 
-    def _score_names(self, query: str, tokens: list, cache: dict, needed: int) -> np.ndarray:
+    def _score_names(self, tokens: list, cache: dict, typed: dict, needed: int) -> np.ndarray:
         total = np.zeros(self.n, dtype=np.float32)
         covered = np.zeros(self.n, dtype=np.int8)
+        weights = 0.0
         for token in tokens:
             if token not in cache:
-                cache[token] = self._match_word(token)
-            total += cache[token]
-            covered += cache[token] > 0
+                cache[token] = self._match_word(token, typed.get(token, token))
+            matched = cache[token] > 0
+            rarity = math.log(1 + self.n / (1 + np.count_nonzero(matched)))
+            total += cache[token] * rarity
+            weights += rarity
+            covered += matched
         mask = covered >= needed
-        score = total / len(tokens) * 1.5
+        score = total / weights * 1.5
         score += 0.35 * np.minimum(len(tokens) / self.size, 1.0)
         score += self.bonus
         # The name starts with what was typed, or is exactly it.
@@ -259,8 +281,9 @@ class SearchIndex:
         matched_name is the other name that found the recipe, or None when the
         title already explains the match.
         allowed: boolean array over recipes (see mask()); None searches all."""
-        text = fold(query)
+        text = fold(query[:100])
         tokens = text.split()[:8]
+        typed = dict(zip(tokens, plain(query[:100])))
         if not tokens:
             return 0, []
         cache: dict = {}
@@ -272,13 +295,21 @@ class SearchIndex:
 
             def scored(share):
                 return np.maximum.reduce([
-                    self._score_names(text, v, cache, math.ceil(len(v) * share)) for v in variants
+                    self._score_names(v, cache, typed, max(1, round(len(v) * share))) for v in variants
                 ])
 
             names = scored(1.0)
-            found = np.count_nonzero(np.maximum.reduceat(names, self.starts) > 0)
-            if found < _FEW and len(tokens) > 1:
-                names = np.maximum(names, scored(0.6))
+            full = np.maximum.reduceat(names, self.starts) > 0
+            if np.count_nonzero(full) < _FEW and len(tokens) > 1:
+                partial = scored(0.6)
+                extra = np.maximum.reduceat(partial, self.starts)
+                extra[full] = 0.0
+                # Only the closest few: one common word alone matches hundreds.
+                keep = np.argsort(-extra, kind="stable")[:_PARTIAL]
+                wanted = full.copy()
+                wanted[keep[extra[keep] > 0]] = True
+                sizes = np.diff(np.append(self.starts, self.n))
+                names = np.where(np.repeat(wanted, sizes), np.maximum(names, partial), 0.0).astype(np.float32)
         best = np.maximum.reduceat(names, self.starts)
         if variants and not best.any():
             names = self._score_whole(text)
@@ -293,6 +324,13 @@ class SearchIndex:
         titled = strength > 0
         bonus = np.where(strength >= _PREFIX, _TITLE_BONUS, np.where(titled, _TITLE_TYPO_BONUS, 0.0))
         best = best + bonus * (best > 0)
+        if len(tokens) > 1:
+            if variants:
+                best = best + 1.0 * (full & (best > 0))  # full matches stay above partial ones
+            phrase = f" {text}"
+            for i in np.flatnonzero(best > 0):
+                if phrase in self.titles[i]:
+                    best[i] += _PHRASE_BONUS
         if allowed is not None:
             best = np.where(allowed, best, 0.0)
         hits = np.flatnonzero(best > 0)

@@ -14,6 +14,9 @@ _RECIPES = [
     ("CHICKEN", "Chicken curry", "D"),
     ("USDA1", "Steamed dumpling", "A"),
     ("COPY", "Curd rice copy", "B"),
+    ("PANEER", "Paneer tikka", "E"),
+    ("FILLED", "Dosa with mixed masala", "E"),
+    ("MASALA", "Karnataka style masala dosa", "E"),
 ]
 _NAMES = [
     ("CURD", "Thayir Sadam", "alternate"),
@@ -56,7 +59,7 @@ def test_typos_partial_words_word_order_and_joined_words():
 
 
 def test_one_letter_matches_only_titles():
-    assert _codes("t") == []  # "Thayir Sadam" is not a title
+    assert _codes("n") == []  # "Nimbu Chawal" is not a title
     assert "LEMON" in _codes("l")
 
 
@@ -86,3 +89,20 @@ def test_the_endpoint_code_serves_from_the_index_without_the_database(monkeypatc
     page = v2_app._with_facts(None, recipes_v1._search_and_paginate(None, "thayir sadam", None, 1, 20))
     assert page["recipes"][0]["recipe_name"] == "Curd rice"
     assert page["recipes"][0]["matched_name"] == "Thayir Sadam"
+
+
+def test_beginnings_of_words_as_spelled_and_common_misspellings():
+    for query in ["pane", "panee", "panir", "panner"]:
+        assert _codes(query) == ["PANEER"], query
+    assert fold("chiken") == fold("chicken")
+
+
+def test_words_together_and_in_order_rank_first():
+    assert _codes("masala dosa") == ["MASALA", "FILLED"]
+
+
+def test_recipes_matching_only_some_words_follow_the_full_matches():
+    assert _codes("chicken curry") == ["CHICKEN"]
+    assert _codes("lemon curry")[:1] in (["LEMON"], ["CHICKEN"])
+    assert set(_codes("lemon curry")) == {"LEMON", "CHICKEN"}
+    assert _codes("lemon rice")[0] == "LEMON" and len(_codes("lemon rice")) > 1
