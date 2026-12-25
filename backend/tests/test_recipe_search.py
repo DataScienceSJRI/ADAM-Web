@@ -106,3 +106,12 @@ def test_recipes_matching_only_some_words_follow_the_full_matches():
     assert _codes("lemon curry")[:1] in (["LEMON"], ["CHICKEN"])
     assert set(_codes("lemon curry")) == {"LEMON", "CHICKEN"}
     assert _codes("lemon rice")[0] == "LEMON" and len(_codes("lemon rice")) > 1
+
+
+def test_two_words_known_as_one_do_not_match_loosely():
+    index = SearchIndex(
+        [("UPMA", "Rava upma", "C"), ("GOURD", "Karate batate curry", "C")],
+        [("UPMA", "Khara Bath", "alternate"), ("UPMA", "Kharabath", "alternate")],
+    )
+    for query in ["khara bath", "kharabath"]:
+        assert [row[0] for row in index.search(query)[1]] == ["UPMA"], query

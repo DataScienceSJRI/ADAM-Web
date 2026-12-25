@@ -165,7 +165,7 @@ class SearchIndex:
         hits = process.extract(token, choices, scorer=OSA.distance, score_cutoff=limit, limit=None)
         return [(w, int(d)) for _, d, w in hits]
 
-    def _match_word(self, token: str, typed: str) -> np.ndarray:
+    def _match_word(self, token: str, typed: str, typos: bool = True) -> np.ndarray:
         """Per name, the best weight with which any of its words matches `token`,
         the folded form of what was `typed`."""
         out = np.zeros(self.n, dtype=np.float32)
@@ -176,7 +176,7 @@ class SearchIndex:
 
         # Weakest first: a later, stronger match overwrites an earlier one.
         # A short word that is spelled right is not also treated as a typo.
-        if len(token) >= 5 or (len(token) == 4 and not found):
+        if typos and (len(token) >= 5 or (len(token) == 4 and not found)):
             limit = 1 if len(token) < 6 else 2
             near = self._near(token, self.words, limit)
             # A mistyped word that is not finished yet: compare with word beginnings.
@@ -224,7 +224,9 @@ class SearchIndex:
         weights = 0.0
         for token in tokens:
             if token not in cache:
-                cache[token] = self._match_word(token, typed.get(token, token))
+                # A word made by joining or splitting is already a known word: no typos.
+                # "" in typed means the whole query is a known name: not a typo either.
+                cache[token] = self._match_word(token, typed.get(token, token), token in typed and "" not in typed)
             matched = cache[token] > 0
             rarity = math.log(1 + self.n / (1 + np.count_nonzero(matched)))
             total += cache[token] * rarity
@@ -292,15 +294,29 @@ class SearchIndex:
             names = self._score_short(text)
         else:
             variants = self._variants(tokens)
+            at = bisect_left(self.sorted_keys, text)
+            if at < self.n and self.sorted_keys[at] == text:
+                typed[""] = ""
 
             def scored(share):
                 return np.maximum.reduce([
                     self._score_names(v, cache, typed, max(1, round(len(v) * share))) for v in variants
                 ])
 
+            # "khara bath" that is also known as one word, "kharabath", is one name:
+            # its halves then count only as whole words, not as "karate batate".
+            compound = any(
+                self._score_names(v, cache, typed, len(v)).any()
+                for v in variants if len(v) < len(tokens)
+            )
+            if compound:
+                for token in tokens:
+                    cache[token] = np.zeros(self.n, dtype=np.float32)
+                    if token in self.word_id:
+                        cache[token][self._slice(self.word_id[token])] = _EXACT
             names = scored(1.0)
             full = np.maximum.reduceat(names, self.starts) > 0
-            if np.count_nonzero(full) < _FEW and len(tokens) > 1:
+            if np.count_nonzero(full) < _FEW and len(tokens) > 1 and not compound:
                 partial = scored(0.6)
                 extra = np.maximum.reduceat(partial, self.starts)
                 extra[full] = 0.0
