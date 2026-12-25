@@ -1,4 +1,4 @@
-from supabase import create_client, Client
+from supabase import create_client, Client, ClientOptions
 import os
 import threading
 import time
@@ -142,8 +142,18 @@ def get_isolated_supabase() -> Client:
     """A brand-new, not-shared Supabase client. Use this instead of
     get_supabase() for any flow that calls .auth.sign_in_with_password,
     .sign_up, or .set_session -- those mutate the client's own Authorization
-    header, which must never bleed into the shared pooled client above."""
-    return _new_client()
+    header, which must never bleed into the shared pooled client above.
+
+    Auto refresh is off because the session belongs to the app that signed
+    in, not to this server. With it on (the library's default), signing in
+    starts a timer here that renews the session every hour and discards the
+    new refresh token. The app's own token then goes stale, and Supabase
+    revokes the session when the app next presents it."""
+    return create_client(
+        _SUPABASE_URL,
+        _SUPABASE_KEY,
+        options=ClientOptions(auto_refresh_token=False, persist_session=False),
+    )
 
 
 # Supabase/PostgREST caps every response at 1000 rows server-side, regardless
