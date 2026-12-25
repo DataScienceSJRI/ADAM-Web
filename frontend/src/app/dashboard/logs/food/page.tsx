@@ -13,6 +13,8 @@ function isActualParticipant(participantId: string | null) {
   return !isTestParticipant(participantId);
 }
 
+export const metadata = { title: "Food Logs" };
+
 export default async function FoodLogsPage() {
   const supabase = await createClient();
   const {

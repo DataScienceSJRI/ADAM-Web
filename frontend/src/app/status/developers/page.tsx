@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { BrandLockup } from "@/components/brand";
 import { AlertTriangle, ArrowLeft, Lock } from "lucide-react";
 
 const DASHBOARD_PASSWORD = "Adam2026";
@@ -69,6 +70,7 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-xl border bg-card p-6 space-y-4">
         <div className="flex flex-col items-center text-center gap-2">
+          <BrandLockup className="mb-2 h-14" />
           <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
             <Lock className="h-5 w-5 text-muted-foreground" />
           </div>

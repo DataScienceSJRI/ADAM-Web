@@ -2,6 +2,8 @@ import { backendJson } from "@/lib/backend";
 import { createClient } from "@/lib/supabase/server";
 import { OutsideFoodClient, type FlaggedParticipant } from "./outside-food-client";
 
+export const metadata = { title: "Outside Food" };
+
 export default async function OutsideFoodPage() {
   const supabase = await createClient();
   const {

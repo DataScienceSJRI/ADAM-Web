@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { UtensilsCrossed } from "lucide-react";
+import { BrandLockup } from "@/components/brand";
 
 export default function LoginPage() {
   return (
@@ -143,15 +143,9 @@ function LoginForm() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex flex-col items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <UtensilsCrossed className="h-6 w-6" />
-            </div>
-            <div className="text-center">
-              <h1 className="text-2xl font-bold tracking-tight">ADAM</h1>
-              <p className="text-sm text-muted-foreground">Meal Planner</p>
-            </div>
-          </div>
+          <h1 className="mb-8 flex justify-center">
+            <BrandLockup className="h-20" />
+          </h1>
           <Card className="shadow-sm">
             <CardContent className="pt-6 pb-6 text-center space-y-3">
               <div className="flex justify-center">
@@ -189,15 +183,9 @@ function LoginForm() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex flex-col items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <UtensilsCrossed className="h-6 w-6" />
-            </div>
-            <div className="text-center">
-              <h1 className="text-2xl font-bold tracking-tight">ADAM</h1>
-              <p className="text-sm text-muted-foreground">Meal Planner</p>
-            </div>
-          </div>
+          <h1 className="mb-8 flex justify-center">
+            <BrandLockup className="h-20" />
+          </h1>
           <Card className="shadow-sm">
             <CardContent className="pt-6 pb-6 text-center space-y-3">
               <div className="flex justify-center">
@@ -237,15 +225,9 @@ function LoginForm() {
       <div className="w-full max-w-md">
 
         {/* Logo */}
-        <div className="mb-8 flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <UtensilsCrossed className="h-6 w-6" />
-          </div>
-          <div className="text-center">
-            <h1 className="text-2xl font-bold tracking-tight">ADAM</h1>
-            <p className="text-sm text-muted-foreground"> Meal Planner</p>
-          </div>
-        </div>
+        <h1 className="mb-8 flex justify-center">
+          <BrandLockup className="h-20" />
+        </h1>
 
         <Card className="shadow-sm">
           <CardContent className="pt-6">

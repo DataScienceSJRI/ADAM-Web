@@ -77,7 +77,7 @@ app = FastAPI(
     version="1.1.0",
     root_path=_root_path,
     description="""
-## ADAM — Personalised Meal Planning for Diabetics
+## ADAM — Advancing Diabetes Management
 
 This API powers the ADAM mobile app. It handles authentication, meal plan generation,
 daily meal viewing, food swaps, diet recall logging, activity tracking, and push notifications.

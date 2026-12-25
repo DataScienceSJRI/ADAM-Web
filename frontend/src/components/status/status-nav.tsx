@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLockup } from "@/components/brand";
 
 const LINKS = [
   { key: "compliance", label: "Compliance", href: "/status" },
@@ -9,7 +10,7 @@ export function StatusNav({ active }: { active: (typeof LINKS)[number]["key"] })
   return (
     <header className="border-b bg-card">
       <nav className="max-w-7xl mx-auto px-6 h-12 flex items-center gap-6">
-        <span className="text-sm font-semibold tracking-tight">ADAM</span>
+        <BrandLockup className="h-10" />
         <div className="flex items-center gap-1">
           {LINKS.map((link) => {
             const isActive = link.key === active;

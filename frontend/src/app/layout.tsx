@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ADAM — Meal Dashboard",
-  description: "Personalised meal planning dashboard",
+  title: { default: "ADAM", template: "ADAM · %s" },
+  description: "Advancing Diabetes Management",
 };
 
 export default function RootLayout({

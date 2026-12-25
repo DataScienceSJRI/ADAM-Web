@@ -3,8 +3,9 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ClipboardList, Heart, History, LayoutDashboard, Utensils, UtensilsCrossed, Users } from "lucide-react";
+import { ClipboardList, Heart, History, LayoutDashboard, Utensils, Users } from "lucide-react";
 import { UserNav } from "@/components/user-nav";
+import { BrandLockup } from "@/components/brand";
 
 const mainNav = [
   { title: "Participants", href: "/dashboard/users", icon: Users },
@@ -22,14 +23,9 @@ export function DashboardHeader({ role }: { role: string }) {
   return (
     <header className="shrink-0 border-b bg-card/90 backdrop-blur-xl">
       <div className="flex min-h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/dashboard/users" className="flex shrink-0 items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-black/10">
-            <UtensilsCrossed className="h-4 w-4" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-base font-semibold tracking-tight">ADAM</span>
-            <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{role}</span>
-          </span>
+        <Link href="/dashboard/users" className="flex shrink-0 flex-col items-start justify-center py-1">
+          <BrandLockup className="h-11" />
+          <span className="pl-1 text-[9px] font-medium uppercase leading-none tracking-[0.18em] text-muted-foreground">{role}</span>
         </Link>
 
         {isCoordinator && (

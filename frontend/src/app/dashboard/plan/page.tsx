@@ -1,6 +1,8 @@
 import { backendJson } from "@/lib/backend";
 import { MealPlansClient, type MealPlanParticipant } from "./meal-plans-client";
 
+export const metadata = { title: "Meal Plans" };
+
 export default async function MealPlansPage() {
   let participants: MealPlanParticipant[] = [];
   let error: string | null = null;

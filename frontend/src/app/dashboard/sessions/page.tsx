@@ -23,6 +23,8 @@ function fmtDate(iso: string) {
   });
 }
 
+export const metadata = { title: "Session History" };
+
 export default async function SessionsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

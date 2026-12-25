@@ -1,15 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <g
-    fill="none"
-    stroke="#2F5D57"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    stroke-width="3.6"
-    transform="translate(8 8) scale(2)"
-  >
-    <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
-    <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
-    <path d="m2.1 21.8 6.4-6.3"/>
-    <path d="m19 5-7 7"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="ADAM logo"><rect width="1024" height="1024" rx="230" fill="#0F5132"/><g transform="translate(-4 40)"><rect x="112" y="536" width="800" height="180" rx="48" fill="#FFFFFF" fill-opacity="0.35"/><path d="M 176 652 C 300 652 330 262 452 262 C 574 262 584 626 716 626 H 808" fill="none" stroke="#FFFFFF" stroke-width="88.8" stroke-linecap="round"/><circle cx="826" cy="626" r="81.6" fill="#F2B33D"/></g></svg>

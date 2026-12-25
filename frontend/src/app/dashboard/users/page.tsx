@@ -2,6 +2,8 @@ import { backendJson } from "@/lib/backend";
 import { createClient } from "@/lib/supabase/server";
 import { UsersClient, type UsersPageParticipant } from "./users-client";
 
+export const metadata = { title: "Participants" };
+
 export default async function UsersPage() {
   const supabase = await createClient();
   const {

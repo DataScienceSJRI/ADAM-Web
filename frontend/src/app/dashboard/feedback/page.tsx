@@ -11,6 +11,8 @@ function isActualParticipant(participantId: string | null) {
   return !isTestParticipant(participantId);
 }
 
+export const metadata = { title: "Image Feedback" };
+
 export default async function FeedbackPage() {
   const supabase = await createClient();
   const {

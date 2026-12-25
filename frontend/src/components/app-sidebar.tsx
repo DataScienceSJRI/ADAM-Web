@@ -13,7 +13,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import {
-  UtensilsCrossed,
   ClipboardList,
   History,
   Users,
@@ -26,6 +25,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserNav } from "./user-nav";
+import { BrandLockup } from "@/components/brand";
 
 const participantItems = [
   { title: "Participants", href: "/dashboard/users", icon: Users },
@@ -49,16 +49,11 @@ export function AppSidebar({ role }: { role: string }) {
   return (
     <Sidebar>
       <SidebarHeader className="border-b border-sidebar-border/70 p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm shadow-black/20">
-            <UtensilsCrossed className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <span className="block text-lg font-semibold tracking-tight">ADAM</span>
-            {isCoordinator && (
-              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sidebar-foreground/55">{role}</p>
-            )}
-          </div>
+        <div className="flex flex-col items-start gap-1">
+          <BrandLockup className="h-12" />
+          {isCoordinator && (
+            <p className="pl-1 text-[10px] font-medium uppercase tracking-[0.18em] text-sidebar-foreground/55">{role}</p>
+          )}
         </div>
         <div className="mt-5 rounded-2xl border border-sidebar-border/80 bg-sidebar-accent/80 p-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-sidebar-accent-foreground">
