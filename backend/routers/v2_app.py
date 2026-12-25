@@ -153,16 +153,70 @@ def _with_facts(sb, page: dict) -> dict:
     return {**page, "recipes": recipes}
 
 
+def _category_codes(sb, category: Optional[str]) -> Optional[list]:
+    """A main code ("D1") means all its subcategories; a subcategory code, itself."""
+    code = (category or "").strip().upper()
+    if not code:
+        return None
+    rows = sb.table("SubCategory").select("Code").eq("MainCategoryCode", code).execute().data or []
+    return [r["Code"] for r in rows] or [code]
+
+
+@router.get("/recipes/categories", tags=["recipes"])
+def get_recipe_categories(_user_id: str = Depends(get_current_user)):
+    """Main categories and their subcategories that have recipes, each with its
+    count and one recipe to take a picture from."""
+    sb = get_supabase()
+    excluded = recipes_v1._excluded_duplicate_codes(sb)
+    relevance = {}
+    for r in fetch_all_rows(lambda: (
+        sb.table("Recipe_order").select('Recipe_Code, "Relevance order"').order("Recipe_Code")
+    )):
+        order = _positive(r.get("Relevance order"))
+        if order is not None:
+            relevance[r["Recipe_Code"]] = order
+
+    members: dict = {}
+    for r in fetch_all_rows(lambda: sb.table("Recipe").select("Recipe_Code, Recipe_Category").order("Recipe_Code")):
+        if r["Recipe_Code"] not in excluded:
+            members.setdefault(r.get("Recipe_Category"), []).append(r["Recipe_Code"])
+
+    def _entry(code: str, name: Optional[str], recipe_codes: list) -> dict:
+        return {
+            "code": code,
+            "name": _text(name) or code,
+            "count": len(recipe_codes),
+            "sample_recipe_code": min(recipe_codes, key=lambda c: (relevance.get(c, math.inf), c)),
+        }
+
+    names = {r["Code"]: r.get("Category") for r in sb.table("MainCategory").select("Code, Category").execute().data or []}
+    groups: dict = {}
+    for r in sb.table("SubCategory").select("Code, SubCategory, MainCategoryCode").order("Code").execute().data or []:
+        if members.get(r["Code"]) and r.get("MainCategoryCode"):
+            groups.setdefault(r["MainCategoryCode"], []).append(r)
+
+    return {"categories": [
+        {
+            **_entry(main, names.get(main), [c for s in subs for c in members[s["Code"]]]),
+            "subcategories": [_entry(s["Code"], s.get("SubCategory"), members[s["Code"]]) for s in subs],
+        }
+        for main, subs in sorted(groups.items())
+    ]}
+
+
 @router.get("/recipes", tags=["recipes"])
 def get_recipes_v2(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     search: Optional[str] = Query(None),
     meal_slot: Optional[str] = Query(None),
+    category: Optional[str] = Query(None, description="Main (D1) or subcategory (D1A) code"),
     _user_id: str = Depends(get_current_user),
 ):
     sb = get_supabase()
-    return _with_facts(sb, recipes_v1._search_and_paginate(sb, search, meal_slot, page, page_size))
+    return _with_facts(sb, recipes_v1._search_and_paginate(
+        sb, search, meal_slot, page, page_size, _category_codes(sb, category),
+    ))
 
 
 @router.get("/recipes/search", tags=["recipes"])
@@ -171,10 +225,13 @@ def search_recipes_v2(
     meal_slot: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    category: Optional[str] = Query(None, description="Main (D1) or subcategory (D1A) code"),
     _user_id: str = Depends(get_current_user),
 ):
     sb = get_supabase()
-    return _with_facts(sb, recipes_v1._search_and_paginate(sb, q, meal_slot, page, page_size))
+    return _with_facts(sb, recipes_v1._search_and_paginate(
+        sb, q, meal_slot, page, page_size, _category_codes(sb, category),
+    ))
 
 
 # ─── Logging days ─────────────────────────────────────────────────────────────

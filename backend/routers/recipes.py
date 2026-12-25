@@ -75,7 +75,7 @@ def _resolve_allowed_codes(sb, meal_slot: Optional[str]) -> Optional[list]:
     return [r["Recipe_Code"] for r in (tag_resp.data or [])]
 
 
-def _fuzzy_search_rows(sb, search_term: str) -> Optional[list]:
+def _fuzzy_search_rows(sb, search_term: str, categories: Optional[list] = None) -> Optional[list]:
     """Call the search_recipes_fuzzy Postgres function (substring match OR
     pg_trgm similarity — see migration in routers/recipes.py's search docs)
     so typos/alt-spellings like "idly" still find "Idli". Returns None if the
@@ -86,11 +86,11 @@ def _fuzzy_search_rows(sb, search_term: str) -> Optional[list]:
     --reload won't restart it), and a failed RPC call is cheap (a fast 404),
     so there's no good reason to risk fuzzy search staying stuck off."""
     try:
-        resp = (
-            sb.rpc("search_recipes_fuzzy", {"search_term": search_term})
-            .limit(_SEARCH_RANK_FETCH_CAP)
-            .execute()
-        )
+        query = sb.rpc("search_recipes_fuzzy", {"search_term": search_term})
+        if categories is not None:
+            # Filtered in the database, so the fetch cap applies within the category.
+            query = query.in_("Recipe_Category", categories)
+        resp = query.limit(_SEARCH_RANK_FETCH_CAP).execute()
         return resp.data or []
     except Exception as exc:
         logger.warning("search_recipes_fuzzy RPC unavailable, falling back to ilike search: %s", exc)
@@ -134,7 +134,11 @@ def _excluded_duplicate_codes(sb) -> set:
     return {r["Recipe_Code"] for r in (resp.data or [])}
 
 
-def _search_and_paginate(sb, search_term: Optional[str], meal_slot: Optional[str], page: int, page_size: int) -> dict:
+def _search_and_paginate(
+    sb, search_term: Optional[str], meal_slot: Optional[str], page: int, page_size: int,
+    categories: Optional[list] = None,
+) -> dict:
+    """categories: Recipe_Category codes to keep (api/v2 only); None means no filter."""
     offset = (page - 1) * page_size
     allowed_codes = _resolve_allowed_codes(sb, meal_slot)
     excluded_codes = _excluded_duplicate_codes(sb)
@@ -148,10 +152,12 @@ def _search_and_paginate(sb, search_term: Optional[str], meal_slot: Optional[str
             q = q.in_("Recipe_Code", allowed_codes) if allowed_codes else q.eq("Recipe_Code", "__no_match__")
         if excluded_codes:
             q = q.not_.in_("Recipe_Code", list(excluded_codes))
+        if categories is not None:
+            q = q.in_("Recipe_Category", categories)
         return q
 
     if search_term:
-        rows = _fuzzy_search_rows(sb, search_term)
+        rows = _fuzzy_search_rows(sb, search_term, categories)
         if rows is None:
             # search_recipes_fuzzy RPC not present yet (migration not run) —
             # fall back to plain substring search.
@@ -175,7 +181,10 @@ def _search_and_paginate(sb, search_term: Optional[str], meal_slot: Optional[str
     else:
         # Not a HEAD request: this Supabase client drops the count from a reply with no body.
         total = (_base_query(with_count=True).limit(1).execute().count) or 0
-        page_rows = _base_query(with_count=False).range(offset, offset + page_size - 1).execute().data or []
+        query = _base_query(with_count=False)
+        if categories is not None:
+            query = query.order("Recipe_Name").order("Recipe_Code")
+        page_rows = query.range(offset, offset + page_size - 1).execute().data or []
 
     total_pages = max(1, -(-total // page_size))
     return {
