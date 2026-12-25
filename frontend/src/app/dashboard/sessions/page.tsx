@@ -32,7 +32,7 @@ export default async function SessionsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
 
-  const isAdmin = await isAdminUser(supabase, user.id);
+  const isAdmin = await isAdminUser(supabase, user.email);
 
   // Coordinators see every study participant, but not test accounts.
   const participantIds: Set<string> = new Set();

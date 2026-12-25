@@ -520,7 +520,7 @@ export function UsersClient({
               <thead>
                 <tr>
                   <th className="w-[10%]">Participant</th>
-                  <th className="w-[18%]">Name</th>
+                  <th className="w-[26%]">Name</th>
                   <th className="w-[18%]">Plan Status</th>
                   <th className="w-[12%]">WhatsApp</th>
                   <th className="w-[11%]">Last Updated</th>

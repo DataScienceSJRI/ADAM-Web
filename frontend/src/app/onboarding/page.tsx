@@ -44,7 +44,7 @@ function OnboardingFlow() {
     (async () => {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user || (await isAdminUser(supabase, user.id))) return;
+      if (!user || (await isAdminUser(supabase, user.email))) return;
       const { data } = await supabase
         .from("UserRoles").select("coordinator_id").eq("user_id", participantUserId).limit(1);
       if (data?.[0] && data[0].coordinator_id !== user.email) setNotYours(true);

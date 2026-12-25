@@ -21,7 +21,7 @@ export default async function FoodLogsPage() {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  const isAdmin = await isAdminUser(supabase, session?.user.id);
+  const isAdmin = await isAdminUser(supabase, session?.user.email);
   const auth = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined;
 
   let participants: FoodLogParticipantSummary[] = [];

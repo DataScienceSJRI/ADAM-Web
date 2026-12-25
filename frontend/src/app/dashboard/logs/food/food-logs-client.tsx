@@ -15,8 +15,7 @@ import {
 import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
 import { useReviewsMap } from "@/lib/use-reviews";
-import { RecruitedBy } from "@/components/recruited-by";
-import { StudyStatusPill } from "@/components/participant-status";
+import { RailNote, RecruitedBy } from "@/components/recruited-by";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -651,8 +650,6 @@ function ParticipantRail({
               <div className="flex items-baseline gap-2.5">
                 <span className="shrink-0 font-mono text-[13px] font-semibold">{p.participant_id ?? p.user_id}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{p.display_name}</span>
-                <StudyStatusPill status={p.status} />
-                <RecruitedBy name={p.recruited_by} />
                 <span className={`shrink-0 text-sm font-bold tabular-nums ${active ? "" : p.compliance_pct === null ? "text-muted-foreground" : p.compliance_pct >= 75 ? "text-emerald-700 dark:text-emerald-400" : p.compliance_pct >= 50 ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400"}`}>
                   {p.compliance_pct !== null ? `${p.compliance_pct}%` : "—"}
                 </span>
@@ -665,6 +662,7 @@ function ParticipantRail({
                   </span>
                 )}
               </div>
+              <RailNote recruiter={p.recruited_by} status={p.status} />
             </button>
           );
         })}

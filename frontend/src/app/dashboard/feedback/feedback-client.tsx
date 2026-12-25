@@ -4,8 +4,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { Search, AlertTriangle, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
 import { MealTicks, phoneMeal } from "@/components/photo-meal";
-import { RecruitedBy } from "@/components/recruited-by";
-import { StudyStatusPill } from "@/components/participant-status";
+import { RailNote, RecruitedBy } from "@/components/recruited-by";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
 import {
   useReviews,
@@ -213,8 +212,6 @@ function FeedbackParticipantRail({
               <div className="flex items-center gap-2.5">
                 <span className="shrink-0 font-mono text-[13px] font-semibold">{pg.participant_id ?? pg.user_id}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{pg.display_name}</span>
-                <StudyStatusPill status={pg.status} />
-                <RecruitedBy name={pg.recruited_by} />
                 {pg.pending_count > 0 && (
                   <span className="shrink-0 rounded-full bg-amber-100 px-2 text-[13px] font-bold text-amber-800">
                     {pg.pending_count}
@@ -232,6 +229,7 @@ function FeedbackParticipantRail({
                   {reviewed}/{total}
                 </span>
               </div>
+              <RailNote recruiter={pg.recruited_by} status={pg.status} />
             </button>
           );
         })}

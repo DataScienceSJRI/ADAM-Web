@@ -131,7 +131,7 @@ export default function RecommendationsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email) return;
 
-      const isAdmin = await isAdminUser(supabase, user.id);
+      const isAdmin = await isAdminUser(supabase, user.email);
       setSeesEveryone(isAdmin);
       // userParam lets coordinators view a specific participant's plan
       const targetUserId = userParam ?? (isAdmin ? null : user.email);
