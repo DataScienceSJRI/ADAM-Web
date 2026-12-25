@@ -17,7 +17,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.auth import get_current_user
-from core.roles import require_admin, require_coordinator
+from core.roles import participant_statuses, require_admin, require_coordinator
 from core.supabase import get_supabase, fetch_all_rows
 from models.schemas import MealSlot, OnDemandReplacementRequest, SwapResponse
 from routers import daily as daily_v1
@@ -563,21 +563,34 @@ def menu_gaps(
     def participants():
         query = sb.table("UserRoles").select("user_id, is_active").eq("role", "participant")
         if role == "coordinator":
-            query = query.eq("coordinator_id", user_id).ilike("participant_id", "A%")
+            query = query.ilike("participant_id", "A%")
         return query.order("user_id")
 
-    ids = [p["user_id"] for p in fetch_all_rows(participants) if p.get("is_active") is not False]
+    left = {uid for uid, row in participant_statuses(sb).items() if row.get("status") != "active"}
+    ids = [p["user_id"] for p in fetch_all_rows(participants)
+           if p.get("is_active") is not False and p["user_id"] not in left]
     if not ids:
-        return {"date": today, "user_ids": []}
+        return {"date": today, "user_ids": [], "no_gl_user_ids": []}
     onboarded = {
         row["user_id"] for row in fetch_all_rows(
             lambda: sb.table("BE_Onboarding_Sessions").select("user_id").in_("user_id", ids).order("user_id")
         )
     }
-    with_menu = {
-        row["user_id"] for row in fetch_all_rows(
-            lambda: sb.table("Recommendation").select("user_id").in_("user_id", ids)
-            .gte("Date", today).eq("is_outside_food", False).order("Pkey")
-        )
-    }
-    return {"date": today, "user_ids": sorted(onboarded - with_menu)}
+    upcoming = fetch_all_rows(
+        lambda: sb.table("Recommendation").select("user_id, plan_id").in_("user_id", ids)
+        .gte("Date", today).eq("is_outside_food", False).order("Pkey")
+    )
+    with_menu = {row["user_id"] for row in upcoming}
+    # GL is worked out when a plan is written; some plans end up without it.
+    plan_ids = sorted({row["plan_id"] for row in upcoming if row.get("plan_id")})
+    with_gl = set()
+    if plan_ids:
+        with_gl = {
+            row["plan_id"] for row in fetch_all_rows(
+                lambda: sb.table("FinalSummary").select("plan_id, GL").in_("plan_id", plan_ids)
+                .gte("Date", today).order("Pkey")
+            )
+            if row.get("GL") is not None
+        }
+    no_gl = {row["user_id"] for row in upcoming if row.get("plan_id") and row["plan_id"] not in with_gl}
+    return {"date": today, "user_ids": sorted(onboarded - with_menu), "no_gl_user_ids": sorted(no_gl)}

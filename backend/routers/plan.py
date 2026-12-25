@@ -1172,18 +1172,16 @@ def generate_plan(
         caller_role = get_current_role(user_id)
         if caller_role not in ("coordinator", "admin"):
             raise HTTPException(status_code=403, detail="Coordinator or admin access required")
-        if caller_role == "coordinator":
-            target_row = (
-                _get_sb().table("UserRoles")
-                .select("coordinator_id").eq("user_id", effective_user_id).eq("role", "participant")
-                .limit(1).execute().data
-            )
-            if not target_row or target_row[0].get("coordinator_id") != user_id:
-                raise HTTPException(status_code=403, detail="Not your participant")
+        from core.roles import ensure_can_manage
+        ensure_can_manage(_get_sb(), caller_role, user_id, effective_user_id)
 
-    from core.roles import is_user_active
+    from core.roles import is_user_active, participant_status
     if not is_user_active(effective_user_id):
         raise HTTPException(status_code=403, detail=f"Participant {effective_user_id} is disabled — re-enable them first to generate a plan.")
+    from core.supabase import get_supabase as _status_sb
+    study_status = participant_status(_status_sb(), effective_user_id)
+    if study_status != "active":
+        raise HTTPException(status_code=403, detail=f"Participant {effective_user_id} is marked {study_status.replace('_', ' ')} — set them to Active first to generate a plan.")
 
     
     from core.supabase import get_supabase as _get_sb2

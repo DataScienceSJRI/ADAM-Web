@@ -26,6 +26,7 @@ _USER_ID_COLUMN_TABLES = [
     "BE_Basic_Details",
     "DeviceTokens",
     "WH_Users",
+    "ParticipantStatus",
 ]
 
 # These two use "UID" instead of "user_id" for historical reasons.

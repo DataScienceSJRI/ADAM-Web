@@ -359,7 +359,11 @@ def build_diet_recall_food_rows(confirmed_foods: List[dict]) -> List[dict]:
             food_qty, prop = None, 1.0
 
         row: dict = {
-            "Food_Name": low_cal_name_map.get(code) or (recipe.get("Recipe_Name") if recipe else None) or code,
+            # A custom recipe is not in Recipe: use the name it was picked under, never its code.
+            "Food_Name": (
+                low_cal_name_map.get(code) or (recipe.get("Recipe_Name") if recipe else None)
+                or f.get("recipe_name") or "Custom dish"
+            ),
             "Food_Name_desc": code,
         }
         desc = tag_info.get("Description")
@@ -479,7 +483,8 @@ def resolve_confirmed_foods(
             parsed = json.loads(reviewed_foods_by_human)
             if isinstance(parsed, list):
                 foods = [
-                    {"recipe_code": f.get("recipe_code"), "quantity": f.get("quantity"), "unit": f.get("unit")}
+                    {"recipe_code": f.get("recipe_code"), "recipe_name": f.get("recipe_name"),
+                     "quantity": f.get("quantity"), "unit": f.get("unit")}
                     for f in parsed if isinstance(f, dict) and f.get("recipe_code")
                 ]
                 if foods:
@@ -499,7 +504,7 @@ def resolve_confirmed_foods(
                 continue
             consumption = fr.get("consumption")
             qty_g = consumption["consumed_g"] if consumption else (fr.get("quantity") or {}).get("quantity_g")
-            foods.append({"recipe_code": code, "quantity": qty_g, "unit": "g"})
+            foods.append({"recipe_code": code, "recipe_name": matched.get("recipe_name"), "quantity": qty_g, "unit": "g"})
         if foods:
             return foods
 
@@ -512,7 +517,8 @@ def resolve_confirmed_foods(
             if not code:
                 continue
             quantity = fr.get("quantity") or {}
-            foods.append({"recipe_code": code, "quantity": quantity.get("quantity_g"), "unit": "g"})
+            foods.append({"recipe_code": code, "recipe_name": matched.get("recipe_name"),
+                          "quantity": quantity.get("quantity_g"), "unit": "g"})
         if foods:
             return foods
 

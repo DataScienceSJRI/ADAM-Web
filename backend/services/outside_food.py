@@ -410,7 +410,7 @@ def list_flagged_participants(coordinator_id: str, role: str) -> list[dict]:
             .eq("role", "participant").eq("is_active", True).ilike("participant_id", "A%")
         )
         if role == "coordinator":
-            q = q.eq("coordinator_id", coordinator_id)
+            q = q.ilike("participant_id", "A%")
         return q
 
     active_real_participants = fetch_all_rows(_build_query)

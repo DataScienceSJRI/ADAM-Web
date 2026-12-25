@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { Search, AlertTriangle, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
 import { MealTicks, phoneMeal } from "@/components/photo-meal";
+import { RecruitedBy } from "@/components/recruited-by";
+import { StudyStatusPill } from "@/components/participant-status";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
 import {
   useReviews,
@@ -211,6 +213,8 @@ function FeedbackParticipantRail({
               <div className="flex items-center gap-2.5">
                 <span className="shrink-0 font-mono text-[13px] font-semibold">{pg.participant_id ?? pg.user_id}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{pg.display_name}</span>
+                <StudyStatusPill status={pg.status} />
+                <RecruitedBy name={pg.recruited_by} />
                 {pg.pending_count > 0 && (
                   <span className="shrink-0 rounded-full bg-amber-100 px-2 text-[13px] font-bold text-amber-800">
                     {pg.pending_count}
@@ -477,13 +481,14 @@ export function FeedbackClient({
           dateLabel={modalState.dateLabel}
           participantId={modalState.participantId}
           token=""
+          readOnly={selected?.can_manage === false}
           onClose={() => setModalState(null)}
           onUpdated={handleSingleUpdated}
         />
       )}
 
       {/* Bulk action bar */}
-      {statusFilter === "pending" && selectedKeys.size > 0 && (
+      {selected?.can_manage !== false && statusFilter === "pending" && selectedKeys.size > 0 && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-background border rounded-xl px-5 py-3 shadow-xl">
           {pendingBulkAction ? (
             <>
@@ -578,6 +583,7 @@ export function FeedbackClient({
                     <div>
                       <p className="text-lg font-bold">{selected.display_name ?? selected.participant_id}</p>
                       <p className="font-mono text-[13px] text-muted-foreground">{selected.participant_id}</p>
+                      <RecruitedBy name={selected.recruited_by} />
                     </div>
 
                     {uniqueDates.length > 0 && currentDateStr ? (
@@ -755,7 +761,7 @@ export function FeedbackClient({
                                   </div>
                                 </td>
                                 <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                                  {confirmDeleteKey === g.key ? (
+                                  {selected.can_manage === false ? null : confirmDeleteKey === g.key ? (
                                     <div className="flex items-center gap-1 whitespace-nowrap">
                                       <button
                                         onClick={() => deleteGroup(g)}

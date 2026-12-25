@@ -477,3 +477,15 @@ class TestRejectReviewDietRecall:
             reject_review_diet_recall("rec-1")
         sb._tables["DietRecall"].delete.assert_called_once()
         sb._tables["DietRecallBuffer"].delete.assert_called_once()
+
+
+def test_custom_recipe_is_saved_under_its_name_not_its_code():
+    from services.recall import build_diet_recall_food_rows
+
+    sb = MagicMock()
+    sb.table.return_value.select.return_value.in_.return_value.execute.return_value = MagicMock(data=[])
+    with patch("services.recall.get_supabase", return_value=sb), patch("services.recall.fetch_base_gl_map", return_value={}):
+        named = build_diet_recall_food_rows([{"recipe_code": "CUST_REC_3", "recipe_name": "Fried Okra", "quantity": 90, "unit": "g"}])
+        unnamed = build_diet_recall_food_rows([{"recipe_code": "CUST_REC_3", "quantity": 90, "unit": "g"}])
+    assert named[0]["Food_Name"] == "Fried Okra"
+    assert unnamed[0]["Food_Name"] == "Custom dish"

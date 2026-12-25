@@ -1,5 +1,6 @@
 import { backendJson } from "@/lib/backend";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminUser } from "@/lib/staff";
 import type { ReviewGroup, ReviewSummary } from "@/lib/use-reviews";
 import { FeedbackClient } from "./feedback-client";
 
@@ -18,7 +19,7 @@ export default async function FeedbackPage() {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  const isAdmin = session?.user.email === "test@example.com";
+  const isAdmin = await isAdminUser(supabase, session?.user.id);
   const auth = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined;
 
   let summary: ReviewSummary[] = [];

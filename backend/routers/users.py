@@ -6,7 +6,10 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from core.auth import get_current_user
-from core.roles import get_current_role, require_coordinator
+from core.roles import (
+    PARTICIPANT_STATUSES, can_manage, ensure_can_manage, get_current_role, participant_statuses,
+    recruiter_name, require_coordinator, staff_names,
+)
 from core.supabase import get_supabase, fetch_all_rows
 from services.user_admin import delete_participant_data
 
@@ -33,6 +36,11 @@ class ParticipantResponse(BaseModel):
     participant_id: str
     display_name: str | None
     coordinator_id: str | None
+    recruited_by: str | None = None
+    status: str = "active"
+    status_note: str | None = None
+    status_changed_at: str | None = None
+    can_manage: bool = True
     onboarding_id: str | None = None
     plan_status: str | None = None
     plan_id: str | None = None
@@ -120,7 +128,7 @@ def list_participants(
         "user_id, participant_id, display_name, coordinator_id, created_at, is_active"
     ).eq("role", "participant")
     if role == "coordinator":
-        query = query.eq("coordinator_id", user_id).ilike("participant_id", "A%")
+        query = query.ilike("participant_id", "A%")
     participants = query.order("participant_id").execute().data or []
 
     if not participants:
@@ -129,14 +137,12 @@ def list_participants(
     # Enrich with latest plan status
 
     p_ids = [p["user_id"] for p in participants]
-    sessions = (
+    sessions = fetch_all_rows(lambda: (
         sb.table("BE_Onboarding_Sessions")
         .select("onboarding_id, user_id, plan_status, created_at, updated_at, plan_id, next_plan_at")
         .in_("user_id", p_ids)
         .order("created_at", desc=True)
-        .execute()
-        .data or []
-    )
+    ))
     session_map: dict = {}
     for s in sessions:
         uid = s.get("user_id")
@@ -178,6 +184,8 @@ def list_participants(
     # whatever set this error -- same signal used by /status/infeasible.
     now_iso = datetime.now(timezone.utc).isoformat()
 
+    names = staff_names(sb)
+    statuses = participant_statuses(sb)
     result = []
     for p in participants:
         s = session_map.get(p["user_id"], {})
@@ -189,6 +197,7 @@ def list_participants(
             participant_id=p.get("participant_id") or "",
             display_name=p.get("display_name"),
             coordinator_id=p.get("coordinator_id"),
+            recruited_by=recruiter_name(names, p.get("coordinator_id")),
             onboarding_id=s.get("onboarding_id"),
             plan_status=s.get("plan_status"),
             plan_id=plan_id,
@@ -199,6 +208,10 @@ def list_participants(
             whatsapp_phone=w.get("phone"),
             whatsapp_activated=bool(w.get("activated_at")),
             is_active=p.get("is_active") is not False,
+            status=(statuses.get(p["user_id"]) or {}).get("status") or "active",
+            status_note=(statuses.get(p["user_id"]) or {}).get("note"),
+            status_changed_at=(statuses.get(p["user_id"]) or {}).get("changed_at"),
+            can_manage=can_manage(role, user_id, p.get("coordinator_id")),
         ))
     return result
 
@@ -229,6 +242,43 @@ def set_participant_active(
         "Participant %s set to is_active=%s by %s", user_id, body.is_active, coordinator_id,
     )
     return {"status": "ok", "user_id": user_id, "is_active": body.is_active}
+
+
+class SetStatusRequest(BaseModel):
+    status: str
+    note: str | None = None
+
+
+@router.patch("/{user_id}/status")
+def set_participant_status(
+    user_id: str,
+    body: SetStatusRequest,
+    staff_id: str = Depends(get_current_user),
+    role: str = Depends(require_coordinator),
+):
+    """Record where a participant stands in the study. Anyone not "active" gets
+    no new meal plans and is left out of the missing-menu warnings."""
+    if body.status not in PARTICIPANT_STATUSES:
+        raise HTTPException(status_code=422, detail=f"Status must be one of {', '.join(PARTICIPANT_STATUSES)}")
+    sb = get_supabase()
+    found = sb.table("UserRoles").select("user_id").eq("user_id", user_id).eq("role", "participant").limit(1).execute().data
+    if not found:
+        raise HTTPException(status_code=404, detail=f"Participant {user_id} not found")
+    ensure_can_manage(sb, role, staff_id, user_id)
+    row = {
+        "user_id": user_id,
+        "status": body.status,
+        "note": (body.note or "").strip() or None,
+        "changed_by": staff_id,
+        "changed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        sb.table("ParticipantStatus").upsert(row, on_conflict="user_id").execute()
+    except Exception:
+        logger.exception("Could not save the status of %s", user_id)
+        raise HTTPException(status_code=503, detail="Could not save the status. The database may need the latest update.")
+    logger.info("Participant %s status set to %s by %s", user_id, body.status, staff_id)
+    return {"status": "ok", "user_id": user_id, "participant_status": body.status}
 
 
 @router.delete("/{user_id}")

@@ -243,7 +243,7 @@ def coordinator_list_participants(
     sb = get_supabase()
     q = sb.table("UserRoles").select("user_id, participant_id, display_name").eq("role", "participant")
     if role == "coordinator":
-        q = q.eq("coordinator_id", user_id)
+        q = q.ilike("participant_id", "A%")
     participants = q.execute().data or []
 
     if not participants:
@@ -292,17 +292,6 @@ def coordinator_get_weight_logs(
 ):
     """Return all weight logs for a specific participant (coordinator-only)."""
     sb = get_supabase()
-    if role == "coordinator":
-        p = (
-            sb.table("UserRoles")
-            .select("user_id")
-            .eq("user_id", participant_id)
-            .eq("coordinator_id", user_id)
-            .execute()
-        )
-        if not p.data:
-            raise HTTPException(status_code=404, detail="Participant not found.")
-
     resp = (
         sb.table("user_weight_log")
         .select("*")

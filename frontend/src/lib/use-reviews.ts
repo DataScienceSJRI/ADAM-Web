@@ -7,6 +7,9 @@ export type ReviewGroup = {
   display_name: string | null;
   pending_count: number;
   reviews: MealImageReview[];
+  recruited_by?: string | null;
+  status?: string;
+  can_manage?: boolean;
 };
 
 export type ReviewSummary = {
@@ -16,6 +19,9 @@ export type ReviewSummary = {
   pending_count: number;
   total_count: number;
   reviewed_count: number;
+  recruited_by?: string | null;
+  status?: string;
+  can_manage?: boolean;
 };
 
 const fetcher = <T,>(url: string): Promise<T> =>

@@ -4,7 +4,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from concurrent.futures import ThreadPoolExecutor
 from core.auth import get_current_user
-from core.roles import require_coordinator
+from core.roles import (
+    can_manage, ensure_can_manage, participant_statuses, recruiter_name, require_coordinator, staff_names,
+)
 from core.supabase import get_supabase, fetch_all_rows
 from models.schemas import (
     DietRecallImageRequest,
@@ -291,9 +293,9 @@ def list_coordinator_participants(
     """Return all participants with their diet recall compliance summary (coordinator-only)."""
     sb = get_supabase()
 
-    q = sb.table("UserRoles").select("user_id, participant_id, display_name").eq("role", "participant")
+    q = sb.table("UserRoles").select("user_id, participant_id, display_name, coordinator_id").eq("role", "participant")
     if role == "coordinator":
-        q = q.eq("coordinator_id", user_id).ilike("participant_id", "A%")
+        q = q.ilike("participant_id", "A%")
     participants = q.execute().data or []
 
     if not participants:
@@ -343,6 +345,8 @@ def list_coordinator_participants(
         elif r.get("Food_Name_desc"):
             entry["codes"].add(r["Food_Name_desc"])
 
+    names = staff_names(sb)
+    statuses = participant_statuses(sb)
     result = []
     for p in participants:
         pid = p["user_id"]
@@ -358,11 +362,16 @@ def list_coordinator_participants(
             "user_id": pid,
             "participant_id": p.get("participant_id"),
             "display_name": p.get("display_name"),
+            "recruited_by": recruiter_name(names, p.get("coordinator_id")),
+            "status": (statuses.get(pid) or {}).get("status") or "active",
+            "can_manage": can_manage(role, user_id, p.get("coordinator_id")),
             "total_logged": total,
             "compliance_pct": pct,
             "last_logged_date": dates[0] if dates else None,
         })
 
+    # A staff member's own participants first: those are the ones they can act on.
+    result.sort(key=lambda r: not r["can_manage"])
     return result
 
 
@@ -383,8 +392,6 @@ def get_participant_recall_logs(
         .eq("user_id", participant_id)
         .eq("role", "participant")
     )
-    if role == "coordinator":
-        q = q.eq("coordinator_id", user_id)
     rows = q.execute().data or []
     if not rows:
         raise HTTPException(status_code=404, detail="Participant not found or no access")
@@ -475,6 +482,15 @@ def get_participant_recall_logs(
     }
 
 
+def _ensure_owns_entry(sb, role: str, staff_id: str, recall_id: str) -> None:
+    if role == "admin":
+        return
+    rows = sb.table("DietRecall").select("user_id").eq("ID", recall_id).limit(1).execute().data
+    if not rows:
+        raise HTTPException(status_code=404, detail="Recall entry not found")
+    ensure_can_manage(sb, role, staff_id, rows[0].get("user_id"))
+
+
 @router.patch("/coordinator/{recall_id}")
 def coordinator_update_recall(
     recall_id: str,
@@ -494,6 +510,7 @@ def coordinator_update_recall(
         raise HTTPException(status_code=400, detail="No fields to update.")
 
     sb = get_supabase()
+    _ensure_owns_entry(sb, role, user_id, recall_id)
 
     if body.food_qty is not None:
         existing = (
@@ -521,6 +538,7 @@ def coordinator_delete_recall(
 ):
     """Coordinator deletes a diet recall entry."""
     sb = get_supabase()
+    _ensure_owns_entry(sb, role, user_id, recall_id)
     resp = sb.table("DietRecall").delete().eq("ID", recall_id).execute()
     if not resp.data:
         raise HTTPException(status_code=404, detail="Recall entry not found")

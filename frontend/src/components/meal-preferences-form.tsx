@@ -166,11 +166,11 @@ export function MealPreferencesForm({
   const REQUIRED_MEAL_TIMES = ["Breakfast", "Lunch", "Dinner"] as const;
   const MAIN_MIN = 5;
 
-  // Non-skipped meals that have started but not reached the minimum
+  // Non-skipped meals that have not reached the minimum
   const incompleteMealTimes = REQUIRED_MEAL_TIMES.filter((mt) => {
     if (skippedMeals.has(mt)) return false;
     const count = selections.filter((s) => s.meal_time === mt && s.dish_type === "Main").length;
-    return count > 0 && count < MAIN_MIN;
+    return count < MAIN_MIN;
   });
   const allRequiredSkipped = REQUIRED_MEAL_TIMES.every(mt => skippedMeals.has(mt));
   const canProceed = incompleteMealTimes.length === 0 && !allRequiredSkipped;

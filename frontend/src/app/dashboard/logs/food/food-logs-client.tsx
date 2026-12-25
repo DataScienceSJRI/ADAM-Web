@@ -15,6 +15,8 @@ import {
 import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
 import { useReviewsMap } from "@/lib/use-reviews";
+import { RecruitedBy } from "@/components/recruited-by";
+import { StudyStatusPill } from "@/components/participant-status";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -25,6 +27,9 @@ type ParticipantSummary = {
   total_logged: number;
   compliance_pct: number | null;
   last_logged_date: string | null;
+  recruited_by?: string | null;
+  status?: string;
+  can_manage?: boolean;
 };
 
 export type FoodLogParticipantSummary = ParticipantSummary;
@@ -79,7 +84,7 @@ type ParticipantData = {
 
 export type FoodLogParticipantData = ParticipantData;
 
-type SlotStatus = "as_planned" | "modified" | "skipped" | "not_logged";
+type SlotStatus = "as_planned" | "modified" | "skipped" | "not_logged" | "pending";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -108,6 +113,8 @@ function slotStatus(planItems: PlanItem[], slotLogs: LogItem[]): SlotStatus {
   if (slotLogs.length === 0) return "not_logged";
   const skipped = slotLogs.every((l) => l.notes === "skipped" || (!l.Food_Name && !l.Food_Name_desc));
   if (skipped) return "skipped";
+  // A photo nobody has reviewed yet: what was eaten is not known.
+  if (slotLogs.some((l) => l.notes === "pending_review")) return "pending";
   const loggedCodes = new Set(slotLogs.map((l) => l.Food_Name_desc).filter(Boolean));
   const plannedCodes = new Set(planItems.map((p) => p.Food_Name_desc).filter(Boolean));
   const asPlanned =
@@ -158,6 +165,7 @@ function StatusBadge({ status }: { status: SlotStatus }) {
     as_planned: { label: "As planned",  cls: "pill-ok" },
     modified:   { label: "Modified",    cls: "pill-warn" },
     skipped:    { label: "Skipped",     cls: "pill-bad" },
+    pending:    { label: "Pending review", cls: "pill-warn" },
     not_logged: { label: "Not logged",  cls: "pill-mut" },
   };
   const { label, cls } = cfg[status];
@@ -395,6 +403,7 @@ function MealSlotCard({
   reviewsForSlot,
   onEdit,
   onOpenReview,
+  canEdit,
 }: {
   slot: string;
   planItems: PlanItem[];
@@ -402,6 +411,7 @@ function MealSlotCard({
   reviewsForSlot: MealImageReview[];
   onEdit: () => void;
   onOpenReview: () => void;
+  canEdit: boolean;
 }) {
   const meta = SLOT_META[slot] ?? SLOT_META.breakfast;
   const status = slotStatus(planItems, logItems);
@@ -427,7 +437,7 @@ function MealSlotCard({
             </span>
           )}
           <StatusBadge status={status} />
-          {logItems.length > 0 && (
+          {canEdit && logItems.length > 0 && (
             <button
               onClick={onEdit}
               className="btn btn-line h-9 w-9 px-0"
@@ -499,9 +509,13 @@ function MealSlotCard({
             </>
           )}
 
-          {status === "modified" && (
+          {status === "pending" && (
+            <p className="text-muted-foreground italic">Photo waiting to be reviewed</p>
+          )}
+
+          {(status === "modified" || status === "pending") && (
             <>
-              {logItems.map((l, i) => (
+              {logItems.filter((l) => status === "modified" || l.notes !== "pending_review").map((l, i, shown) => (
                 <div key={l.ID} className="space-y-1">
                   {l.Food_Name && (
                     <div className="flex items-baseline justify-between gap-2">
@@ -516,7 +530,7 @@ function MealSlotCard({
                   {l.notes && l.notes !== "changed" && (
                     <p className="text-muted-foreground italic">&ldquo;{l.notes}&rdquo;</p>
                   )}
-                  {i < logItems.length - 1 && <div className="border-t my-1" />}
+                  {i < shown.length - 1 && <div className="border-t my-1" />}
                 </div>
               ))}
             </>
@@ -539,7 +553,7 @@ function MealSlotCard({
             </div>
           )}
 
-          {(status === "as_planned" || status === "modified") && logKcal > 0 && (
+          {(status === "as_planned" || status === "modified" || status === "pending") && logKcal > 0 && (
             <p className="mt-auto border-t pt-2.5 font-bold">{Math.round(logKcal)} kcal</p>
           )}
         </div>
@@ -637,6 +651,8 @@ function ParticipantRail({
               <div className="flex items-baseline gap-2.5">
                 <span className="shrink-0 font-mono text-[13px] font-semibold">{p.participant_id ?? p.user_id}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{p.display_name}</span>
+                <StudyStatusPill status={p.status} />
+                <RecruitedBy name={p.recruited_by} />
                 <span className={`shrink-0 text-sm font-bold tabular-nums ${active ? "" : p.compliance_pct === null ? "text-muted-foreground" : p.compliance_pct >= 75 ? "text-emerald-700 dark:text-emerald-400" : p.compliance_pct >= 50 ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400"}`}>
                   {p.compliance_pct !== null ? `${p.compliance_pct}%` : "—"}
                 </span>
@@ -807,6 +823,7 @@ export function FoodLogsClient({
 
       {reviewState && (
         <ImageReviewModal
+          readOnly={participants.find((p) => p.user_id === selectedId)?.can_manage === false}
           reviews={reviewState.reviews}
           slotLabel={reviewState.slotLabel}
           dateLabel={reviewState.dateLabel}
@@ -867,6 +884,7 @@ export function FoodLogsClient({
                           <p className="font-mono text-[13px] text-muted-foreground">
                             {participantData.participant.participant_id ?? participantData.participant.user_id}
                           </p>
+                          <RecruitedBy name={participants.find((p) => p.user_id === participantData.participant.user_id)?.recruited_by} />
                         </>
                       )}
                     </div>
@@ -955,6 +973,7 @@ export function FoodLogsClient({
                             onEdit={() =>
                               setEditState({ slot, date: currentDate, logs: logItems })
                             }
+                            canEdit={participants.find((p) => p.user_id === selectedId)?.can_manage !== false}
                             onOpenReview={() =>
                               setReviewState({
                                 reviews: reviewsForSlot,

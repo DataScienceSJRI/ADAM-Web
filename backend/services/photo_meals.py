@@ -525,6 +525,22 @@ def _current(meal: Optional[dict], revision: int) -> bool:
     )
 
 
+def _with_alternates(sb, recall_id: str, items: list[dict]) -> list[dict]:
+    """Each dish still under the model's name also carries the model's other names."""
+    reading = _latest_reading(sb, "recall_id", recall_id)
+    read = (reading or {}).get("items") or []
+    dishes = []
+    for item in items:
+        index = item.get("model_index")
+        raw = read[index] if isinstance(index, int) and 0 <= index < len(read) else None
+        dish = dict(item)
+        if isinstance(raw, dict) and str(raw.get("name") or "").strip().lower() == item["name"].strip().lower():
+            alternates = raw.get("alternates") if isinstance(raw.get("alternates"), list) else []
+            dish["alternates"] = [a["name"] for a in alternates[:4] if isinstance(a, dict) and isinstance(a.get("name"), str)]
+        dishes.append(dish)
+    return dishes
+
+
 def run_matching(recall_id: str, revision: int) -> None:
     """Runs after the response. Results for a list the participant has since
     changed are dropped."""
@@ -532,7 +548,7 @@ def run_matching(recall_id: str, revision: int) -> None:
         meal = find(recall_id)
         if not _current(meal, revision) or not active_items(meal):
             return
-        matches = meal_matching.match_dishes(active_items(meal))
+        matches = meal_matching.match_dishes(_with_alternates(get_supabase(), recall_id, active_items(meal)))
         if matches is None:
             return
         with _LOCK:
@@ -541,8 +557,10 @@ def run_matching(recall_id: str, revision: int) -> None:
             if not _current(meal, revision):
                 return
             # A suggestion for staff: the meal's rows, and so every figure, stay as they are.
+            # The first tick is only for a dish actually matched, not for a list to pick from.
+            matched = any(m.get("recipe_code") for m in matches)
             fields = {
-                "matches": matches, "match_status": "matched",
+                "matches": matches, "match_status": "matched" if matched else "none",
                 "match_method": meal_matching.METHOD, "matched_at": _now(),
             }
             sb.table("PhotoMeal").update(fields).eq("recall_id", recall_id).execute()

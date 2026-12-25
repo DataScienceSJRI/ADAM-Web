@@ -7,7 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from core.auth import get_current_user
-from core.roles import require_coordinator
+from core.roles import (
+    can_manage, ensure_can_manage, participant_statuses, require_coordinator, recruiter_name, staff_names,
+)
 from core.supabase import get_supabase
 from services import photo_meals
 
@@ -148,17 +150,27 @@ def list_reviews(
         )
         if not target:
             raise HTTPException(status_code=404, detail="Participant not found")
-        if role == "coordinator" and target[0].get("coordinator_id") != user_id:
+        if role == "coordinator" and not str(target[0].get("participant_id") or "").upper().startswith("A"):
             raise HTTPException(status_code=403, detail="Not your participant")
-        participants = [{k: v for k, v in target[0].items() if k != "coordinator_id"}]
+        participants = target
     else:
-        q = sb.table("UserRoles").select("user_id, participant_id, display_name").eq("role", "participant")
+        q = sb.table("UserRoles").select("user_id, participant_id, display_name, coordinator_id").eq("role", "participant")
         if role == "coordinator":
-            q = q.eq("coordinator_id", user_id).ilike("participant_id", "A%")
+            q = q.ilike("participant_id", "A%")
         participants = (q.execute().data) or []
 
     if not participants:
         return []
+
+    names = staff_names(sb)
+    statuses = participant_statuses(sb)
+
+    def _study_fields(p: dict) -> dict:
+        return {
+            "recruited_by": recruiter_name(names, p.get("coordinator_id")),
+            "status": (statuses.get(p["user_id"]) or {}).get("status") or "active",
+            "can_manage": can_manage(role, user_id, p.get("coordinator_id")),
+        }
 
     # Build lookup map keyed by BOTH participant_id ("P001") and email ("P001@adam.participant")
     # because MealImageReview.user_id is set from get_current_user() which returns JWT email
@@ -224,11 +236,12 @@ def list_reviews(
                 "user_id": p["user_id"],
                 "participant_id": p.get("participant_id"),
                 "display_name": p.get("display_name"),
+                **_study_fields(p),
                 "pending_count": sum(1 for is_pending in occasions.get(p["user_id"], {}).values() if is_pending),
                 "total_count": len(occasions.get(p["user_id"], {})),
                 "reviewed_count": sum(1 for is_pending in occasions.get(p["user_id"], {}).values() if not is_pending),
             }
-            for p in participants
+            for p in sorted(participants, key=lambda p: not can_manage(role, user_id, p.get("coordinator_id")))
         ]
 
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
@@ -284,6 +297,7 @@ def list_reviews(
                 "user_id": canonical,
                 "participant_id": p.get("participant_id"),
                 "display_name": p.get("display_name"),
+                **_study_fields(p),
                 "pending_count": 0,
                 "reviews": [],
             }
@@ -291,7 +305,7 @@ def list_reviews(
         if r.get("review_status") == "pending":
             grouped[canonical]["pending_count"] += 1
 
-    return list(grouped.values())
+    return sorted(grouped.values(), key=lambda g: not g["can_manage"])
 
 
 @router.get("/reviews/{review_id}")
@@ -320,7 +334,9 @@ def delete_review(
     DELETE /recall/coordinator/{recall_id}. A meal read on the phone takes all
     its rows with it."""
     sb = get_supabase()
-    found = sb.table("MealImageReview").select("diet_recall_id").eq("id", review_id).limit(1).execute().data
+    found = sb.table("MealImageReview").select("diet_recall_id, user_id").eq("id", review_id).limit(1).execute().data
+    if found:
+        ensure_can_manage(sb, role, user_id, found[0].get("user_id"))
     if found and photo_meals.find(found[0].get("diet_recall_id"), sb):
         photo_meals.discard(found[0]["diet_recall_id"], "deleted")
     resp = sb.table("MealImageReview").delete().eq("id", review_id).execute()
@@ -349,6 +365,7 @@ def update_review(
     if not resp.data:
         raise HTTPException(status_code=404, detail="Review not found")
     review = resp.data[0]
+    ensure_can_manage(sb, role, user_id, review.get("user_id"))
     meal = photo_meals.find(review.get("diet_recall_id"), sb)
 
     if meal and body.action in ("analyse", "identify", "check_consumption"):

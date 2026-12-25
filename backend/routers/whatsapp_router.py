@@ -7,7 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 
 from core.auth import get_current_user
-from core.roles import require_coordinator
+from core.roles import ensure_can_manage, require_coordinator
 from core.supabase import get_supabase
 from models.schemas import LinkPhoneRequest
 from services.wh_messages import log_pending, mark_error, mark_sent
@@ -122,6 +122,7 @@ def link_phone(
         raise HTTPException(status_code=400, detail="Invalid phone number")
 
     sb = get_supabase()
+    ensure_can_manage(sb, role, coordinator_id, body.user_id)
     sb.table("WH_Users").upsert(
         {
             "phone": phone,
@@ -142,6 +143,7 @@ def unlink_phone(
     role: str = Depends(require_coordinator),
 ):
     sb = get_supabase()
+    ensure_can_manage(sb, role, coordinator_id, user_id)
     sb.table("WH_Users").delete().eq("user_id", user_id).execute()
     logger.info("Unlinked WhatsApp for user_id=%s by coordinator=%s", user_id, coordinator_id)
     return {"status": "ok"}

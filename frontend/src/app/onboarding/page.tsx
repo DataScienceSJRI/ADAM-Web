@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { isAdminUser } from "@/lib/staff";
 import { BasicDetailsForm, type BasicDetails } from "@/components/basic-details-form";
 import { HealthDetailsForm, type HealthDetails, HEALTH_DETAILS_DEFAULT } from "@/components/health-details-form";
 import { MealPreferencesForm, type MealSelection } from "@/components/meal-preferences-form";
@@ -34,6 +35,21 @@ function OnboardingFlow() {
   const [error, setError] = useState<string | null>(null);
   const [pendingRedirect, setPendingRedirect] = useState<string | null>(null);
   const [linkTargetUserId, setLinkTargetUserId] = useState<string | null>(null);
+  const [notYours, setNotYours] = useState(false);
+
+  // Say so before six steps are filled in: a coordinator can onboard only the
+  // participants they recruited.
+  useEffect(() => {
+    if (!participantUserId) return;
+    (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || (await isAdminUser(supabase, user.id))) return;
+      const { data } = await supabase
+        .from("UserRoles").select("coordinator_id").eq("user_id", participantUserId).limit(1);
+      if (data?.[0] && data[0].coordinator_id !== user.email) setNotYours(true);
+    })();
+  }, [participantUserId]);
 
   function handleBasicDetailsNext(data: BasicDetails) {
     setBasicDetails(data);
@@ -246,7 +262,14 @@ function OnboardingFlow() {
         )}
       </header>
 
-      <main className="flex w-full flex-1 flex-col gap-5 px-4 pb-6 pt-6 sm:px-8 [&>[data-slot=card]]:flex-1">
+      {notYours && (
+        <div className="m-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-[15px] font-medium text-amber-800 sm:mx-8 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+          Only the person who recruited this participant, or an admin, can onboard them.{" "}
+          <button type="button" onClick={() => router.back()} className="underline underline-offset-2">Go back</button>
+        </div>
+      )}
+
+      <main hidden={notYours} className="flex w-full flex-1 flex-col gap-5 px-4 pb-6 pt-6 sm:px-8 [&>[data-slot=card]]:flex-1">
       {/* Step progress indicator */}
       <div className="space-y-2">
         <div className="grid grid-cols-6 gap-2.5">

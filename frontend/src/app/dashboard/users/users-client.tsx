@@ -15,6 +15,8 @@ import { QrCode } from "@/components/qr-code";
 import { PlanLogSheet } from "@/components/plan-log-sheet";
 import { StatCards } from "@/components/stat-cards";
 import { useMenuGaps } from "@/lib/use-menu-gaps";
+import { RecruitedBy } from "@/components/recruited-by";
+import { SetStatusDialog, StudyStatusPill, STUDY_STATUSES } from "@/components/participant-status";
 
 const ACTIVATION_KEYWORD = "START ADAM";
 const BOT_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_BOT_NUMBER ?? "";
@@ -36,6 +38,10 @@ type Participant = {
   whatsapp_phone: string | null;
   whatsapp_activated: boolean;
   is_active: boolean;
+  recruited_by?: string | null;
+  status?: string;
+  status_note?: string | null;
+  can_manage?: boolean;
 };
 
 type CreatedUser = { participant_id: string; display_name: string; user_id: string; password?: string };
@@ -145,7 +151,10 @@ export function UsersClient({
   const [waSubmitting, setWaSubmitting] = useState(false);
   const [waError, setWaError] = useState<string | null>(null);
   const [waJustLinked, setWaJustLinked] = useState(false);
-  const noMenu = useMenuGaps(participants);
+  const { noMenu, noGl } = useMenuGaps(participants);
+  const [studyFilter, setStudyFilter] = useState<string>("all");
+  const [recruiter, setRecruiter] = useState<string>("all");
+  const [statusParticipant, setStatusParticipant] = useState<Participant | null>(null);
   const [copiedFor, setCopiedFor] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -333,7 +342,18 @@ export function UsersClient({
   const disabledCount = cohortParticipants.filter((p) => !p.is_active).length;
   // Disabled participants are excluded from every count/list on this page by
   // default (not just the table) -- showDisabled opts back in everywhere at once.
-  const visibleParticipants = showDisabled ? cohortParticipants : cohortParticipants.filter((p) => p.is_active);
+  const enabledParticipants = showDisabled ? cohortParticipants : cohortParticipants.filter((p) => p.is_active);
+  // Who recruited how many, and where each of them stands in the study. Each
+  // list of counts follows the other filter, so the two add up.
+  const byRecruiter = (p: Participant) => recruiter === "all" || (p.recruited_by ?? "") === recruiter;
+  const byStudy = (p: Participant) => studyFilter === "all" || (p.status ?? "active") === studyFilter;
+  const recruiterCounts = new Map<string, number>();
+  for (const p of enabledParticipants.filter(byStudy)) {
+    if (p.recruited_by) recruiterCounts.set(p.recruited_by, (recruiterCounts.get(p.recruited_by) ?? 0) + 1);
+  }
+  if (recruiter !== "all" && !recruiterCounts.has(recruiter)) recruiterCounts.set(recruiter, 0);
+  const studyPool = enabledParticipants.filter(byRecruiter);
+  const visibleParticipants = studyPool.filter(byStudy);
   const total = visibleParticipants.length;
   const ready = visibleParticipants.filter(hasUsablePlan).length;
   const generating = visibleParticipants.filter((p) => isInProgressStatus(p.plan_status)).length;
@@ -465,6 +485,36 @@ export function UsersClient({
               )}
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[{ key: "all", label: "Everyone" }, ...STUDY_STATUSES].map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => setStudyFilter(s.key)}
+                  className={`chip ${studyFilter === s.key ? "chip-on" : ""}`}
+                >
+                  {s.label}
+                  <span className="ml-2 opacity-75">
+                    {s.key === "all" ? studyPool.length : studyPool.filter((p) => (p.status ?? "active") === s.key).length}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <label className="flex items-center gap-2 text-sm font-medium text-muted-foreground lg:ml-auto">
+              Recruited by
+              <select
+                value={recruiter}
+                onChange={(e) => setRecruiter(e.target.value)}
+                className="h-10 rounded-xl border bg-card px-3 text-sm font-medium text-foreground"
+              >
+                <option value="all">All staff</option>
+                {[...recruiterCounts].sort((a, b) => b[1] - a[1]).map(([name, count]) => (
+                  <option key={name} value={name}>{name} ({count})</option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="flex-1 overflow-x-auto">
             <table className="data-table min-w-[1100px]">
               <thead>
@@ -490,6 +540,8 @@ export function UsersClient({
                 const inProgress = isInProgressStatus(p.plan_status);
                 const hasReady = hasUsablePlan(p);
                 const hasFailed = isFailedStatus(p.plan_status, p.plan_status_stale);
+                const mine = p.can_manage !== false;
+                const inStudy = (p.status ?? "active") === "active";
                 return (
                   <tr key={p.user_id}>
                     <td className="id">{p.participant_id}</td>
@@ -500,11 +552,14 @@ export function UsersClient({
                           Disabled
                         </span>
                       )}
+                      <StudyStatusPill status={p.status} note={p.status_note} showActive className="ml-2" />
+                      <RecruitedBy name={p.recruited_by} className="ml-2" />
                     </td>
                     <td>
                       <span className="flex flex-wrap gap-2">
                         <StatusBadge participant={p} />
                         {noMenu.has(p.user_id) && !inProgress && <span className="pill pill-bad">No menu today</span>}
+                        {noGl.has(p.user_id) && !inProgress && <span className="pill pill-warn">No GL</span>}
                       </span>
                     </td>
                     <td><WhatsAppStatus participant={p} /></td>
@@ -525,7 +580,7 @@ export function UsersClient({
                             View Plan
                           </Link>
                         ) : null}
-                        {hasFailed ? (
+                        {hasFailed && mine && inStudy ? (
                           <button
                             type="button"
                             onClick={() => retryPlan(p)}
@@ -535,7 +590,7 @@ export function UsersClient({
                           >
                             {retryingId === p.user_id ? "Retrying..." : "Retry"}
                           </button>
-                        ) : !hasReady && !p.plan_status ? (
+                        ) : !hasReady && !p.plan_status && mine && inStudy ? (
                           <Link
                             href={`/onboarding?participant_id=${encodeURIComponent(p.user_id)}`}
                             className="btn btn-line w-[104px]"
@@ -575,7 +630,7 @@ export function UsersClient({
                                 Plan logs
                               </DropdownMenuItem>
                             )}
-                            {!p.whatsapp_phone && (
+                            {mine && !p.whatsapp_phone && (
                               <DropdownMenuItem onSelect={() => setLinkingUser(p)}>
                                 <MessageCircle className="h-4 w-4" />
                                 Link WhatsApp
@@ -591,7 +646,7 @@ export function UsersClient({
                                 {copiedFor === p.user_id ? "Copied" : "Copy activation"}
                               </DropdownMenuItem>
                             )}
-                            {p.whatsapp_phone && (
+                            {mine && p.whatsapp_phone && (
                               <DropdownMenuItem
                                 variant="destructive"
                                 onSelect={() => handleUnlinkWhatsapp(p.user_id, p.whatsapp_phone!)}
@@ -600,7 +655,12 @@ export function UsersClient({
                                 Unlink WhatsApp
                               </DropdownMenuItem>
                             )}
+                            {mine ? (
+                              <>
                             <DropdownMenuSeparator />
+                            <DropdownMenuItem onSelect={() => setTimeout(() => setStatusParticipant(p), 0)}>
+                              Set status
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               variant={p.is_active ? "destructive" : "default"}
                               disabled={togglingId === p.user_id}
@@ -619,6 +679,10 @@ export function UsersClient({
                                 {deletingId === p.user_id ? "Deleting..." : "Delete permanently"}
                               </DropdownMenuItem>
                             )}
+                              </>
+                            ) : (
+                              <p className="px-2 py-1.5 text-xs text-muted-foreground">Only {p.recruited_by ?? "the recruiter"} or an admin can change this participant.</p>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -636,6 +700,17 @@ export function UsersClient({
       )}
 
       <PlanLogSheet participant={logParticipant} onClose={() => setLogParticipant(null)} />
+
+      {statusParticipant && (
+        <SetStatusDialog
+          userId={statusParticipant.user_id}
+          name={statusParticipant.display_name ?? statusParticipant.participant_id}
+          status={statusParticipant.status ?? "active"}
+          note={statusParticipant.status_note ?? ""}
+          onClose={() => setStatusParticipant(null)}
+          onSaved={() => { setStatusParticipant(null); load(); }}
+        />
+      )}
 
       {/* Add participant modal */}
       {showModal && (

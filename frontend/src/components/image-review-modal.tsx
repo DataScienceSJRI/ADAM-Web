@@ -112,6 +112,7 @@ type PickerEntry = {
   // replaces the recipe's own.
   itemId?: string;
   dish?: string;
+  grams?: number | null;
   gi: string;
 };
 
@@ -162,7 +163,7 @@ function initPickers(foods: FoodItem[], phone = false): PickerEntry[] {
     // RecipeTagging — a plain AI description with no matched recipe stays "g".
     const canFetchUnit = !!(selected && f.recipe_code);
     return newEntry({
-      ...(phone ? { itemId: f.food_id, dish: f.name } : {}),
+      ...(phone ? { itemId: f.food_id, dish: f.name, grams: f.quantity_g ?? null } : {}),
       query: f.recipe_name ?? f.description ?? "",
       selected,
       qty,
@@ -320,7 +321,7 @@ function RecipeSearchPicker({
           qty = String(parseFloat(((pending.amount / portionWeightG) * portion).toFixed(2)));
         }
       }
-      if (pending?.kind === "g" && qty === undefined && unit !== "g") qty = "";
+      if (pending?.kind === "g" && qty === undefined) qty = unit === "g" ? String(Math.round(pending.amount)) : "";
       onChange({ unit, unitLoading: false, pendingConversion: null, ...(qty !== undefined ? { qty } : {}) });
     } catch {
       onChange({ unitLoading: false });
@@ -361,16 +362,24 @@ function RecipeSearchPicker({
     }, 300);
   }
 
+  // A phone meal comes with the grams eaten, which stay true whichever recipe the
+  // dish turns out to be. Anything else starts with an empty quantity.
+  function phoneGrams(): PendingConversion {
+    return entry.grams != null ? { amount: entry.grams, kind: "g" } : null;
+  }
+
   function selectHit(r: RecipeHit) {
-    onChange({ selected: { code: r.code, name: r.name }, results: [], qty: "", unit: "g", unitLoading: true, pendingConversion: null });
+    const pending = phoneGrams();
+    onChange({ selected: { code: r.code, name: r.name }, results: [], qty: "", unit: "g", unitLoading: true, pendingConversion: pending });
     setSearchQuery("");
-    loadUnit(r.code, null);
+    loadUnit(r.code, pending);
   }
 
   function selectCandidate(c: MatchCandidate) {
     const name = c.recipe_name ?? c.recipe_code;
-    onChange({ selected: { code: c.recipe_code, name }, qty: "", unit: "g", unitLoading: true, pendingConversion: null });
-    loadUnit(c.recipe_code, null);
+    const pending = phoneGrams();
+    onChange({ selected: { code: c.recipe_code, name }, qty: "", unit: "g", unitLoading: true, pendingConversion: pending });
+    loadUnit(c.recipe_code, pending);
   }
 
   function clearSelected() {
@@ -679,7 +688,7 @@ function AiResultsSection({ label, parsed, emptyText }: { label: string; parsed:
 // ─── Main modal ───────────────────────────────────────────────────────────────
 
 export function ImageReviewModal({
-  reviews, slotLabel, dateLabel, participantId, token, onClose, onUpdated,
+  reviews, slotLabel, dateLabel, participantId, token, onClose, onUpdated, readOnly = false,
 }: {
   reviews: MealImageReview[];
   slotLabel: string;
@@ -688,6 +697,8 @@ export function ImageReviewModal({
   token?: string;
   onClose: () => void;
   onUpdated: (review: MealImageReview) => void;
+  /** Someone else's participant: look, but nothing can be changed. */
+  readOnly?: boolean;
 }) {
   const [idx, setIdx] = useState(0);
   const [review, setReview] = useState<MealImageReview>(reviews[0]);
@@ -1004,13 +1015,13 @@ export function ImageReviewModal({
                       entry={entry}
                       label={entry.dish ?? `Food ${i + 1}`}
                       showGi={!!phone}
-                      disabled={approved || rejected}
+                      disabled={readOnly || approved || rejected}
                       onChange={(partial) => updatePicker(entry.id, partial)}
                       onRemove={() => removePicker(entry.id)}
                     />
                   ))}
 
-                  {pending && (
+                  {pending && !readOnly && (
                     <button
                       onClick={addPicker}
                       className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed py-2 text-sm text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
@@ -1029,7 +1040,7 @@ export function ImageReviewModal({
                     rows={5}
                     value={manualText}
                     onChange={(e) => setManualText(e.target.value)}
-                    disabled={approved || rejected}
+                    disabled={readOnly || approved || rejected}
                     placeholder="e.g. 2 idli (~120g), 1 bowl sambar (~200g)"
                     className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none disabled:opacity-50 disabled:cursor-not-allowed placeholder:text-muted-foreground/50"
                   />
@@ -1044,7 +1055,7 @@ export function ImageReviewModal({
             <div className="shrink-0 space-y-2 border-t bg-card px-[22px] py-4">
               {error && <p className="text-sm text-red-500 text-center">{error}</p>}
 
-              {pending && !phone && (
+              {pending && !phone && !readOnly && (
                 <button
                   onClick={() => doAction("check_consumption")}
                   disabled={!!busy || !canCheckConsumption}
@@ -1058,7 +1069,9 @@ export function ImageReviewModal({
                 </button>
               )}
 
-              {pendingAction ? (
+              {readOnly ? (
+                <p className="text-center text-sm text-muted-foreground">Only the person who recruited this participant, or an admin, can review this.</p>
+              ) : pendingAction ? (
                 <div className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
                   <span className="text-sm font-medium">
                     {pendingAction === "approve" ? "Approve this meal log?"

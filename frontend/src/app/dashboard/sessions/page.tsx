@@ -3,6 +3,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { formatIST } from "@/lib/utils";
+import { isAdminUser } from "@/lib/staff";
+import { fetchAll } from "@/lib/fetch-all";
 
 type SessionRow = {
   onboarding_id: string;
@@ -12,7 +14,7 @@ type SessionRow = {
   plan_id: string | null;
   basic: { Age: number; Gender: string; Weight: number; Height: number; Hba1c: number | null; Activity_levels: string } | null;
   diet: string | null;
-  plan: { plan_id: string; row_count: number; start_date: string | null } | null;
+  found_plan_id: string | null;
   recruited_by: string | null;
 };
 
@@ -30,70 +32,73 @@ export default async function SessionsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
 
-  const isAdmin = user.email === "test@example.com";
+  const isAdmin = await isAdminUser(supabase, user.id);
 
-  // Coordinators: fetch their participant IDs first (required to filter sessions)
-  let participantIds: Set<string> = new Set();
+  // Coordinators see every study participant, but not test accounts.
+  const participantIds: Set<string> = new Set();
   if (!isAdmin) {
     const { data: roles } = await supabase
       .from("UserRoles")
       .select("user_id")
-      .eq("coordinator_id", user.email)
-      .eq("role", "participant");
+      .eq("role", "participant")
+      .ilike("participant_id", "A%");
     for (const r of roles ?? []) participantIds.add(r.user_id);
+    if (participantIds.size === 0) return <SessionsLayout sessions={[]} />;
   }
 
-  // Fetch sessions
-  let sessionQuery = supabase
-    .from("BE_Onboarding_Sessions")
-    .select("onboarding_id, user_id, created_at, plan_status, plan_id")
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (!isAdmin && participantIds.size > 0) {
-    sessionQuery = sessionQuery.in("user_id", [...participantIds]);
-  } else if (!isAdmin) {
-    return <SessionsLayout sessions={[]} />;
-  }
-
-  const { data: sessionRows, error: sessErr } = await sessionQuery;
+  type Session = Pick<SessionRow, "onboarding_id" | "user_id" | "created_at" | "plan_status" | "plan_id">;
+  const { data: sessionRows, error: sessErr } = await fetchAll<Session>((from, to) => {
+    let q = supabase
+      .from("BE_Onboarding_Sessions")
+      .select("onboarding_id, user_id, created_at, plan_status, plan_id")
+      .order("created_at", { ascending: false })
+      .order("onboarding_id");
+    if (!isAdmin) q = q.in("user_id", [...participantIds]);
+    return q.range(from, to);
+  });
   if (sessErr) return <ErrorState message={sessErr.message} />;
   if (!sessionRows?.length) return <SessionsLayout sessions={[]} />;
 
-  const ownIds = sessionRows.map((s) => s.onboarding_id);
   const uniqueUserIds = [...new Set(sessionRows.map((s) => s.user_id))];
 
+  // A session that says it succeeded already names its plan. Only the others
+  // need their meals looked up, which keeps this page quick as meals pile up.
+  const unresolved = sessionRows
+    .filter((s) => !(s.plan_status?.startsWith("ok:") && s.plan_id))
+    .map((s) => s.onboarding_id);
+  const chunks = Array.from({ length: Math.ceil(unresolved.length / 50) }, (_, i) => unresolved.slice(i * 50, i * 50 + 50));
+
   // Fetch all detail data in parallel
-  const [basicRes, prefDetailRes, recRes, rolesRes] = await Promise.all([
-    supabase
-      .from("BE_Basic_Details")
-      .select("user_id, Age, Gender, Weight, Height, Hba1c, Activity_levels")
-      .in("user_id", uniqueUserIds)
-      .limit(5000),
-    supabase
-      .from("BE_Preference_onboarding_details")
-      .select("user_id, onboarding_id, diet_restrictions, dietary_type")
-      .in("user_id", uniqueUserIds)
-      .limit(5000),
-    (() => {
-      let q = supabase
-        .from("Recommendation")
-        .select("onboarding_id, plan_id, Date")
-        .limit(5000);
-      if (!isAdmin && participantIds.size > 0) {
-        q = q.in("user_id", [...participantIds]);
-      }
-      return q;
-    })(),
-    // Admin needs coordinator per participant; coordinators are always themselves
+  const [basicRes, prefDetailRes, recResults, rolesRes] = await Promise.all([
+    fetchAll<NonNullable<SessionRow["basic"]> & { user_id: string }>((from, to) =>
+      supabase
+        .from("BE_Basic_Details")
+        .select("user_id, Age, Gender, Weight, Height, Hba1c, Activity_levels")
+        .in("user_id", uniqueUserIds)
+        .order("id")
+        .range(from, to)),
+    fetchAll<{ user_id: string; onboarding_id: string | null; diet_restrictions: string | null; dietary_type: string | null }>((from, to) =>
+      supabase
+        .from("BE_Preference_onboarding_details")
+        .select("user_id, onboarding_id, diet_restrictions, dietary_type")
+        .in("user_id", uniqueUserIds)
+        .order("id")
+        .range(from, to)),
+    Promise.all(chunks.map((ids) =>
+      fetchAll<{ onboarding_id: string | null; plan_id: string | null }>((from, to) =>
+        supabase
+          .from("Recommendation")
+          .select("onboarding_id, plan_id")
+          .in("onboarding_id", ids)
+          .order("Pkey")
+          .range(from, to)))),
+    // Admins see who recruited each participant; coordinators are always themselves
     isAdmin
-      ? supabase
-          .from("UserRoles")
-          .select("user_id, coordinator_id")
-          .in("user_id", uniqueUserIds)
-          .eq("role", "participant")
+      ? supabase.from("UserRoles").select("user_id, role, coordinator_id, display_name")
       : Promise.resolve({ data: null, error: null }),
   ]);
+  const failed = recResults.find((r) => r.error)?.error;
+  if (failed) return <ErrorState message={failed.message} />;
 
   const basicMap = new Map<string, SessionRow["basic"]>();
   for (const b of basicRes.data ?? []) {
@@ -116,24 +121,25 @@ export default async function SessionsPage() {
     }
   }
 
-  const planMap = new Map<string, { plan_id: string; row_count: number; dates: string[] }>();
-  for (const r of recRes.data ?? []) {
-    if (!r.plan_id || !r.onboarding_id) continue;
-    if (!planMap.has(r.onboarding_id)) {
-      planMap.set(r.onboarding_id, { plan_id: r.plan_id, row_count: 0, dates: [] });
+  const planMap = new Map<string, string>();
+  for (const result of recResults) {
+    for (const r of result.data ?? []) {
+      if (r.plan_id && r.onboarding_id) planMap.set(r.onboarding_id, r.plan_id);
     }
-    const p = planMap.get(r.onboarding_id)!;
-    p.row_count++;
-    if (r.Date) p.dates.push(r.Date);
   }
 
+  const staffNames = new Map<string, string>();
   const coordinatorMap = new Map<string, string>();
   for (const r of rolesRes.data ?? []) {
-    if (r.user_id && r.coordinator_id) coordinatorMap.set(r.user_id, r.coordinator_id);
+    if (r.role === "participant") {
+      if (r.coordinator_id) coordinatorMap.set(r.user_id, r.coordinator_id);
+    } else if (r.display_name) {
+      staffNames.set(r.user_id, r.display_name);
+    }
   }
 
   const sessions: SessionRow[] = sessionRows.map((s) => {
-    const plan = planMap.get(s.onboarding_id) ?? null;
+    const coordinator = isAdmin ? coordinatorMap.get(s.user_id) : user.email;
     return {
       onboarding_id: s.onboarding_id,
       created_at: s.created_at,
@@ -142,12 +148,8 @@ export default async function SessionsPage() {
       plan_id: s.plan_id ?? null,
       basic: basicMap.get(s.user_id) ?? null,
       diet: dietMap.get(s.user_id) ?? null,
-      plan: plan
-        ? { plan_id: plan.plan_id, row_count: plan.row_count, start_date: plan.dates.sort()[0] ?? null }
-        : null,
-      recruited_by: isAdmin
-        ? (coordinatorMap.get(s.user_id) ?? null)
-        : user.email ?? null,
+      found_plan_id: planMap.get(s.onboarding_id) ?? null,
+      recruited_by: coordinator ? (staffNames.get(coordinator) ?? coordinator.split("@")[0]) : null,
     };
   });
 
@@ -190,9 +192,7 @@ function SessionsLayout({ sessions }: { sessions: SessionRow[] }) {
                     <td className="id">{s.user_id}</td>
                     <td>
                       {s.recruited_by ? (
-                        <span title={s.recruited_by}>
-                          {s.recruited_by.split("@")[0]}
-                        </span>
+                        <span className="chip">{s.recruited_by}</span>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -213,7 +213,7 @@ function SessionsLayout({ sessions }: { sessions: SessionRow[] }) {
                     </td>
                     <td>
                       {(() => {
-                        const planId = s.plan?.plan_id ?? (s.plan_status?.startsWith("ok:") ? s.plan_id : null);
+                        const planId = s.found_plan_id ?? (s.plan_status?.startsWith("ok:") ? s.plan_id : null);
                         if (planId) {
                           return (
                             <Link

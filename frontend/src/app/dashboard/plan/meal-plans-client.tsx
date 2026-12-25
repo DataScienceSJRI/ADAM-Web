@@ -6,6 +6,8 @@ import { AlertCircle } from "lucide-react";
 import { formatIST } from "@/lib/utils";
 import { StatCards } from "@/components/stat-cards";
 import { useMenuGaps } from "@/lib/use-menu-gaps";
+import { RecruitedBy } from "@/components/recruited-by";
+import { StudyStatusPill } from "@/components/participant-status";
 
 type Participant = {
   user_id: string;
@@ -18,6 +20,9 @@ type Participant = {
   plan_status_stale: boolean;
   last_plan_at: string | null;
   created_at: string | null;
+  recruited_by?: string | null;
+  status?: string;
+  can_manage?: boolean;
 };
 
 const IN_PROGRESS = new Set(["generating", "optimizing", "saving"]);
@@ -82,7 +87,7 @@ export function MealPlansClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [retryingId, setRetryingId] = useState<string | null>(null);
-  const noMenu = useMenuGaps(participants);
+  const { noMenu, noGl } = useMenuGaps(participants);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users");
@@ -194,10 +199,15 @@ export function MealPlansClient({
                 const inProgress = isInProgressStatus(p.plan_status);
                 const hasReady = hasUsablePlan(p);
                 const hasFailed = isFailedStatus(p.plan_status, p.plan_status_stale);
+                const canAct = p.can_manage !== false && (p.status ?? "active") === "active";
                 return (
                   <tr key={p.user_id}>
                     <td className="id">{p.participant_id}</td>
-                    <td className="name">{p.display_name ?? "—"}</td>
+                    <td className="name">
+                      {p.display_name ?? "—"}
+                      <StudyStatusPill status={p.status} className="ml-2" />
+                      <RecruitedBy name={p.recruited_by} className="ml-2" />
+                    </td>
                     <td>
                       <span className={`pill ${className}`}>
                         {inProgress && (
@@ -210,6 +220,7 @@ export function MealPlansClient({
                           No menu today
                         </span>
                       )}
+                      {noGl.has(p.user_id) && !inProgress && <span className="pill pill-warn ml-2">No GL</span>}
                     </td>
                     <td className="whitespace-nowrap text-muted-foreground">
                       {fmtDate(p.last_plan_at)}
@@ -230,7 +241,7 @@ export function MealPlansClient({
                             View Plan
                           </Link>
                         )}
-                        {hasFailed && (
+                        {hasFailed && canAct && (
                           <button
                             type="button"
                             onClick={() => retryPlan(p)}
@@ -241,7 +252,7 @@ export function MealPlansClient({
                             {retryingId === p.user_id ? "Retrying..." : "Retry"}
                           </button>
                         )}
-                        {!hasReady && !hasFailed && !inProgress && (
+                        {!hasReady && !hasFailed && !inProgress && canAct && (
                           <Link
                             href={`/onboarding?participant_id=${encodeURIComponent(p.user_id)}`}
                             className="btn btn-line w-[104px]"

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ThumbsUp, ThumbsDown, MessageCircle, Send, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isAdminUser } from "@/lib/staff";
+import { fetchAll } from "@/lib/fetch-all";
 import { formatIST } from "@/lib/utils";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -112,6 +114,7 @@ export default function RecommendationsPage() {
   const [reactions, setReactions] = useState<MealReaction[]>([]);
   const [comments, setComments] = useState<MealComment[]>([]);
   const [glData, setGlData] = useState<GLRow[]>([]);
+  const [glLoadedFor, setGlLoadedFor] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<Record<string, UserProfile>>({});
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [participantName, setParticipantName] = useState<string | null>(null);
@@ -119,6 +122,7 @@ export default function RecommendationsPage() {
   const [ownerFilter, setOwnerFilter] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [seesEveryone, setSeesEveryone] = useState(false);
 
   // ── Load recommendations + user profile ─────────────────────────────────────
   useEffect(() => {
@@ -127,16 +131,22 @@ export default function RecommendationsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email) return;
 
-      const isAdmin = user.email === "test@example.com";
+      const isAdmin = await isAdminUser(supabase, user.id);
+      setSeesEveryone(isAdmin);
       // userParam lets coordinators view a specific participant's plan
       const targetUserId = userParam ?? (isAdmin ? null : user.email);
-      let recQuery = supabase
-        .from("Recommendation")
-        .select("Pkey, plan_id, user_id, onboarding_id, Date, Timings, Food_Name, Food_Name_desc, Food_Qty, R_desc, WeekNo, Energy_kcal")
-        .order("Pkey", { ascending: false })
-        .limit(5000);
-      if (targetUserId) recQuery = recQuery.eq("user_id", targetUserId);
-      const { data: myRecData, error: recErr } = await recQuery;
+      const recQuery = () => {
+        const q = supabase
+          .from("Recommendation")
+          .select("Pkey, plan_id, user_id, onboarding_id, Date, Timings, Food_Name, Food_Name_desc, Food_Qty, R_desc, WeekNo, Energy_kcal")
+          .order("Pkey", { ascending: false });
+        return targetUserId ? q.eq("user_id", targetUserId) : q;
+      };
+      // One person's plans in full. With no one chosen, only the newest rows: the
+      // whole study is far too much to load for one screen.
+      const { data: myRecData, error: recErr } = targetUserId
+        ? await fetchAll<RecommendationRow>((from, to) => recQuery().range(from, to))
+        : await recQuery().limit(1000);
 
       if (recErr) { setError(recErr.message); setLoading(false); return; }
 
@@ -232,6 +242,7 @@ export default function RecommendationsPage() {
       setReactions(allReacts);
       setComments(allComments);
       setGlData((glRes.data ?? []) as GLRow[]);
+      if (!glRes.error) setGlLoadedFor(activePlanId);
     }
     loadSocial();
   }, [activePlanId]);
@@ -371,7 +382,7 @@ export default function RecommendationsPage() {
       <div className="flex flex-wrap items-center gap-3">
 
       {/* Admin: owner tabs */}
-      {currentUser?.user_id === "test@example.com" && plans.length > 0 && (() => {
+      {seesEveryone && plans.length > 0 && (() => {
         const owners = [...new Set(plans.map(p => p.owner_id).filter(Boolean))] as string[];
         if (owners.length <= 1) return null;
         return (
@@ -451,6 +462,12 @@ export default function RecommendationsPage() {
 
       </div>
       </div>
+
+      {glLoadedFor === activePlanId && !glData.some((g) => g.GL != null || g.Meal_GL != null) && (
+        <div className="rounded-[14px] border border-amber-300 bg-amber-50 px-4 py-2.5 text-[15px] font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+          No GL has been worked out for this plan.
+        </div>
+      )}
 
       <div className="flex flex-1 flex-col gap-4 xl:flex-row">
       {/* Day columns */}
