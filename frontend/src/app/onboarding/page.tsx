@@ -9,6 +9,7 @@ import { MealPreferencesForm, type MealSelection } from "@/components/meal-prefe
 import { PortionSizeForm, type PortionSizeAnswers, PORTION_SIZE_DEFAULT } from "@/components/portion-size-form";
 import { ReviewStep } from "@/components/review-step";
 import { WhatsAppLinkStep } from "@/components/whatsapp-link-step";
+import { BrandLockup } from "@/components/brand";
 
 const STEPS = ["Basic Details", "Health Details", "Meal Preferences", "Portion Sizes", "Review & Confirm", "Link WhatsApp"];
 
@@ -235,42 +236,34 @@ function OnboardingFlow() {
   }
 
   return (
-    <div className="space-y-6">
-      {participantUserId && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-950/40 dark:border-blue-800 px-4 py-2.5 text-sm text-blue-800 dark:text-blue-300">
-          Onboarding participant: <span className="font-mono font-semibold">{participantUserId}</span>
-        </div>
-      )}
+    <>
+      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-3 border-b bg-card px-4 sm:px-8">
+        <BrandLockup className="h-[52px]" />
+        {participantUserId && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-[18px] py-2 text-[15px] text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
+            Onboarding participant: <span className="font-mono font-bold">{participantUserId}</span>
+          </div>
+        )}
+      </header>
 
+      <main className="flex w-full flex-1 flex-col gap-5 px-4 pb-6 pt-6 sm:px-8 [&>[data-slot=card]]:flex-1">
       {/* Step progress indicator */}
       <div className="space-y-2">
-        <div className="flex justify-between">
+        <div className="grid grid-cols-6 gap-2.5">
           {STEPS.map((s, i) => (
-            <span
-              key={s}
-              className={`text-xs font-medium transition-colors ${
-                i === step
-                  ? "text-primary"
-                  : i < step
-                  ? "text-muted-foreground"
-                  : "text-muted-foreground/40"
-              }`}
-            >
-              {s}
-            </span>
+            <div key={s} className="flex flex-col justify-end gap-2.5">
+              <span
+                className={`text-[13px] leading-tight transition-colors sm:text-[15px] ${
+                  i === step ? "font-bold text-primary" : "font-medium text-muted-foreground"
+                }`}
+              >
+                {s}
+              </span>
+              <div className={`h-[7px] rounded-full transition-colors ${i <= step ? "bg-primary" : "bg-[#dde8d8] dark:bg-muted"}`} />
+            </div>
           ))}
         </div>
-        <div className="flex gap-1">
-          {STEPS.map((_, i) => (
-            <div
-              key={i}
-              className={`h-1.5 flex-1 rounded-full transition-colors ${
-                i <= step ? "bg-primary" : "bg-muted"
-              }`}
-            />
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Step {step + 1} of {STEPS.length}
         </p>
       </div>
@@ -329,6 +322,7 @@ function OnboardingFlow() {
           onFinish={finishOnboarding}
         />
       )}
-    </div>
+      </main>
+    </>
   );
 }

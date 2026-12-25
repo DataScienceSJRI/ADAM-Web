@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { CheckCircle, Clock, AlertCircle, Users, Search, MessageCircle, Copy, Check, X, Plus, MoreHorizontal, Trash2, Download } from "lucide-react";
+import { Search, MessageCircle, Copy, Check, X, Plus, MoreHorizontal, Trash2, Download } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,8 @@ import {
 import { formatIST } from "@/lib/utils";
 import { QrCode } from "@/components/qr-code";
 import { PlanLogSheet } from "@/components/plan-log-sheet";
+import { StatCards } from "@/components/stat-cards";
+import { useMenuGaps } from "@/lib/use-menu-gaps";
 
 const ACTIVATION_KEYWORD = "START ADAM";
 const BOT_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_BOT_NUMBER ?? "";
@@ -76,51 +78,32 @@ function isActualUser(participant: Participant) {
 function StatusBadge({ participant }: { participant: Participant }) {
   const status = participant.plan_status;
   if (participant.has_plan_rows && isFailedStatus(status, participant.plan_status_stale))
-    return <span className="inline-flex items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 px-2.5 py-0.5 text-xs font-medium">Ready</span>;
-  if (!status) return <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/35 dark:text-amber-300">No plan</span>;
-  if (status.startsWith("ok:"))
-    return <span className="inline-flex items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 px-2.5 py-0.5 text-xs font-medium">Ready</span>;
+    return <span className="pill pill-ok">Ready</span>;
+  if (!status) return <span className="pill pill-none">No plan</span>;
+  if (status.startsWith("ok:")) return <span className="pill pill-ok">Ready</span>;
   if (isInProgressStatus(status))
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 px-2.5 py-0.5 text-xs font-medium">
+      <span className="pill pill-gen">
         <span className="h-1.5 w-1.5 rounded-full border border-current border-t-transparent animate-spin" />
         Generating
       </span>
     );
   if (isFailedStatus(status, participant.plan_status_stale))
-    return <span className="inline-flex items-center rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400 px-2.5 py-0.5 text-xs font-medium">Failed</span>;
-  return <span className="text-xs text-muted-foreground">{status}</span>;
+    return <span className="pill pill-bad">Failed</span>;
+  return <span className="text-[13px] text-muted-foreground">{status}</span>;
 }
 
 export type UsersPageParticipant = Participant;
 
-function StatCard({ icon, label, value, accent = "text-foreground", tone = "bg-muted" }: {
-  icon: React.ReactNode; label: string; value: number; accent?: string; tone?: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border bg-card/90 px-4 py-3 shadow-sm shadow-black/[0.03]">
-      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>{icon}</div>
-      <div>
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className={`text-xl font-semibold tracking-tight ${accent}`}>{value}</p>
-      </div>
-    </div>
-  );
-}
-
 function WhatsAppStatus({ participant }: { participant: Participant }) {
   if (!participant.whatsapp_phone) {
-    return <span className="text-xs text-muted-foreground">Not linked</span>;
+    return <span className="text-muted-foreground">Not linked</span>;
   }
 
   return (
     <span
       title={participant.whatsapp_activated ? "Activated" : `Linked, awaiting "${ACTIVATION_KEYWORD}"`}
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-        participant.whatsapp_activated
-          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-          : "bg-muted text-muted-foreground"
-      }`}
+      className={`pill ${participant.whatsapp_activated ? "pill-ok" : "pill-mut"}`}
     >
       <MessageCircle className="h-3.5 w-3.5" />
       {participant.whatsapp_activated ? "Active" : "Linked"}
@@ -162,6 +145,7 @@ export function UsersClient({
   const [waSubmitting, setWaSubmitting] = useState(false);
   const [waError, setWaError] = useState<string | null>(null);
   const [waJustLinked, setWaJustLinked] = useState(false);
+  const noMenu = useMenuGaps(participants);
   const [copiedFor, setCopiedFor] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -355,6 +339,8 @@ export function UsersClient({
   const generating = visibleParticipants.filter((p) => isInProgressStatus(p.plan_status)).length;
   const noPlan = visibleParticipants.filter((p) => !p.plan_status && !p.has_plan_rows).length;
 
+  const failed = visibleParticipants.filter((p) => isFailedStatus(p.plan_status, p.plan_status_stale)).length;
+
   const filtered = visibleParticipants.filter((p) => {
     const q = search.trim().toLowerCase();
     if (q && !p.participant_id.toLowerCase().includes(q) && !(p.display_name ?? "").toLowerCase().includes(q)) return false;
@@ -366,15 +352,15 @@ export function UsersClient({
   });
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="page">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Participants</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Track onboarding, plan readiness, and follow-up signals.</p>
+          <h1 className="page-title">Participants</h1>
+          <p className="page-sub">Track onboarding, plan readiness, and follow-up signals.</p>
         </div>
         <button
           onClick={openAddModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 transition-colors hover:bg-primary/90"
+          className="btn btn-solid btn-lg"
         >
           <Plus className="h-4 w-4" />
           Add Participant
@@ -383,35 +369,7 @@ export function UsersClient({
 
       {/* Stat cards — shown once data is loaded */}
       {!loading && !error && total > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard
-            icon={<Users className="h-5 w-5 text-[#2F5D57] dark:text-[#D9F5EF]" />}
-            label="Total"
-            value={total}
-            tone="bg-[#F7FFFD] dark:bg-white/10"
-          />
-          <StatCard
-            icon={<CheckCircle className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />}
-            label="Ready"
-            value={ready}
-            accent="text-emerald-700 dark:text-emerald-300"
-            tone="bg-[#e9f2df] dark:bg-emerald-950/40"
-          />
-          <StatCard
-            icon={<Clock className="h-5 w-5 text-[#2F5D57] dark:text-[#A7E3D4]" />}
-            label="Generating"
-            value={generating}
-            accent="text-[#2F5D57] dark:text-[#A7E3D4]"
-            tone="bg-[#D9F5EF] dark:bg-[#21433d]"
-          />
-          <StatCard
-            icon={<AlertCircle className="h-5 w-5 text-amber-700 dark:text-amber-300" />}
-            label="No plan"
-            value={noPlan}
-            accent="text-amber-700 dark:text-amber-300"
-            tone="bg-amber-50 dark:bg-amber-950/40"
-          />
-        </div>
+        <StatCards total={total} ready={ready} generating={generating} noPlan={noPlan} failed={failed} />
       )}
 
       {/* Table */}
@@ -451,7 +409,7 @@ export function UsersClient({
           </button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border bg-card/90 shadow-sm shadow-sky-950/[0.04]">
+        <div className="panel flex-1">
           <div className="flex flex-col gap-3 border-b p-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               {showCohortSwitch && (
@@ -464,7 +422,7 @@ export function UsersClient({
                       key={item.key}
                       type="button"
                       onClick={() => setCohortFilter(item.key)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                         cohortFilter === item.key
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
@@ -476,13 +434,13 @@ export function UsersClient({
                   ))}
                 </div>
               )}
-              <div className="relative min-w-64 flex-1 sm:w-72">
+              <div className="relative min-w-64 flex-1 sm:w-[380px] sm:flex-none">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search participants"
-                  className="h-9 w-full rounded-xl border bg-background/70 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="h-10 w-full rounded-xl border border-[#bcd6c8] bg-white pl-9 pr-3 text-sm dark:border-border dark:bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
               </div>
             </div>
@@ -491,11 +449,7 @@ export function UsersClient({
                 <button
                   key={f}
                   onClick={() => setStatusFilter(f)}
-                  className={`h-9 rounded-xl border px-3 text-xs font-medium transition-colors ${
-                    statusFilter === f
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "bg-background/60 text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`chip ${statusFilter === f ? "chip-on" : ""}`}
                 >
                   {f === "all" ? "All" : f === "ready" ? "Ready" : f === "generating" ? "Generating" : f === "none" ? "No plan" : "Failed"}
                 </button>
@@ -504,31 +458,27 @@ export function UsersClient({
                 <button
                   type="button"
                   onClick={() => setShowDisabled((v) => !v)}
-                  className={`h-9 rounded-xl border px-3 text-xs font-medium transition-colors ${
-                    showDisabled
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "bg-background/60 text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`chip ${showDisabled ? "chip-on" : ""}`}
                 >
                   {showDisabled ? "Hide disabled" : `Show disabled (${disabledCount})`}
                 </button>
               )}
             </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-[920px] w-full text-sm">
-              <thead className="border-b bg-muted/50">
-                <tr className="text-xs text-muted-foreground">
-                  <th className="px-4 py-3 text-left font-medium">Participant</th>
-                  <th className="px-4 py-3 text-left font-medium">Name</th>
-                  <th className="px-4 py-3 text-left font-medium">Plan Status</th>
-                  <th className="px-4 py-3 text-left font-medium">WhatsApp</th>
-                  <th className="px-4 py-3 text-left font-medium">Last Updated</th>
-                  <th className="px-4 py-3 text-left font-medium">Recruited</th>
-                  <th className="px-4 py-3" />
+          <div className="flex-1 overflow-x-auto">
+            <table className="data-table min-w-[1100px]">
+              <thead>
+                <tr>
+                  <th className="w-[10%]">Participant</th>
+                  <th className="w-[18%]">Name</th>
+                  <th className="w-[18%]">Plan Status</th>
+                  <th className="w-[12%]">WhatsApp</th>
+                  <th className="w-[11%]">Last Updated</th>
+                  <th className="w-[11%]">Recruited</th>
+                  <th />
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody>
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted-foreground">
@@ -541,9 +491,9 @@ export function UsersClient({
                 const hasReady = hasUsablePlan(p);
                 const hasFailed = isFailedStatus(p.plan_status, p.plan_status_stale);
                 return (
-                  <tr key={p.user_id} className="transition-colors hover:bg-accent/25">
-                    <td className="px-4 py-3.5 font-mono text-xs font-semibold text-primary">{p.participant_id}</td>
-                    <td className="px-4 py-3.5 text-sm">
+                  <tr key={p.user_id}>
+                    <td className="id">{p.participant_id}</td>
+                    <td className="name">
                       {p.display_name ?? "—"}
                       {!p.is_active && (
                         <span className="ml-2 rounded-md bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-destructive">
@@ -551,16 +501,26 @@ export function UsersClient({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5"><StatusBadge participant={p} /></td>
-                    <td className="px-4 py-3.5"><WhatsAppStatus participant={p} /></td>
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">{fmtDate(p.last_plan_at)}</td>
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">{fmtDate(p.created_at)}</td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <td>
+                      <span className="flex flex-wrap gap-2">
+                        <StatusBadge participant={p} />
+                        {noMenu.has(p.user_id) && !inProgress && <span className="pill pill-bad">No menu today</span>}
+                      </span>
+                    </td>
+                    <td><WhatsAppStatus participant={p} /></td>
+                    <td className="whitespace-nowrap text-muted-foreground">{fmtDate(p.last_plan_at)}</td>
+                    <td className="whitespace-nowrap text-muted-foreground">{fmtDate(p.created_at)}</td>
+                    <td>
+                      <div className="flex items-center justify-end gap-3">
+                        {(hasReady || inProgress) && (
+                          <Link href={`/dashboard/preferences?user=${encodeURIComponent(p.user_id)}`} className="text-link">
+                            Preferences
+                          </Link>
+                        )}
                         {hasReady ? (
                           <Link
                             href={`/dashboard/recommendations?user=${encodeURIComponent(p.user_id)}`}
-                            className="rounded-xl bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                            className="btn btn-solid w-[104px]"
                           >
                             View Plan
                           </Link>
@@ -570,7 +530,7 @@ export function UsersClient({
                             type="button"
                             onClick={() => retryPlan(p)}
                             disabled={retryingId === p.user_id}
-                            className="rounded-xl border bg-background/70 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+                            className="btn btn-line w-[104px]"
                             title={hasReady ? "Retry next missing week" : undefined}
                           >
                             {retryingId === p.user_id ? "Retrying..." : "Retry"}
@@ -578,7 +538,7 @@ export function UsersClient({
                         ) : !hasReady && !p.plan_status ? (
                           <Link
                             href={`/onboarding?participant_id=${encodeURIComponent(p.user_id)}`}
-                            className="rounded-xl border bg-background/70 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+                            className="btn btn-line w-[104px]"
                           >
                             Onboard
                           </Link>
@@ -586,7 +546,7 @@ export function UsersClient({
                           <button
                             type="button"
                             onClick={() => setLogParticipant(p)}
-                            className="rounded-xl border bg-background/70 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+                            className="btn btn-line w-[104px]"
                           >
                             Show logs
                           </button>
@@ -595,7 +555,7 @@ export function UsersClient({
                           <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border bg-background/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              className="btn btn-line w-9 px-0"
                               aria-label={`More actions for ${p.display_name ?? p.participant_id}`}
                             >
                               <MoreHorizontal className="h-4 w-4" />
@@ -669,7 +629,7 @@ export function UsersClient({
               </tbody>
             </table>
           </div>
-          <div className="px-4 py-2.5 border-t bg-muted/30 text-xs text-muted-foreground">
+          <div className="panel-foot">
             {filtered.length !== total ? `${filtered.length} of ${total}` : total} {cohortFilter === "test" ? "test user" : "actual user"}{total !== 1 ? "s" : ""}
           </div>
         </div>

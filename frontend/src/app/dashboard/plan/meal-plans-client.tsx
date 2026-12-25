@@ -2,8 +2,10 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { CheckCircle, Clock, AlertCircle, Users } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { formatIST } from "@/lib/utils";
+import { StatCards } from "@/components/stat-cards";
+import { useMenuGaps } from "@/lib/use-menu-gaps";
 
 type Participant = {
   user_id: string;
@@ -53,13 +55,13 @@ function hasUsablePlan(participant: Participant): boolean {
 function statusLabel(participant: Participant): { label: string; className: string } {
   const status = participant.plan_status;
   if (participant.has_plan_rows && isFailedStatus(status, participant.plan_status_stale)) {
-    return { label: "Ready", className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400" };
+    return { label: "Ready", className: "pill-ok" };
   }
-  if (!status) return { label: "No plan", className: "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400" };
-  if (status.startsWith("ok:")) return { label: "Ready", className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400" };
-  if (isInProgressStatus(status)) return { label: "Generating", className: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400" };
-  if (isFailedStatus(status, participant.plan_status_stale)) return { label: "Failed", className: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400" };
-  return { label: status, className: "bg-gray-100 text-gray-500" };
+  if (!status) return { label: "No plan", className: "pill-none" };
+  if (status.startsWith("ok:")) return { label: "Ready", className: "pill-ok" };
+  if (isInProgressStatus(status)) return { label: "Generating", className: "pill-gen" };
+  if (isFailedStatus(status, participant.plan_status_stale)) return { label: "Failed", className: "pill-bad" };
+  return { label: status, className: "pill-none" };
 }
 
 function fmtDate(iso: string | null) {
@@ -80,19 +82,7 @@ export function MealPlansClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [retryingId, setRetryingId] = useState<string | null>(null);
-  const [noMenu, setNoMenu] = useState<Set<string>>(new Set());
-
-  // Re-read whenever the list changes, so a finished plan clears its flag.
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/users/menu-gaps")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { user_ids?: string[] } | null) => {
-        if (!cancelled && data?.user_ids) setNoMenu(new Set(data.user_ids));
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [participants]);
+  const noMenu = useMenuGaps(participants);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users");
@@ -112,6 +102,8 @@ export function MealPlansClient({
   const ready = participants.filter(hasUsablePlan).length;
   const generating = participants.filter((p) => isInProgressStatus(p.plan_status)).length;
   const noPlan = participants.filter((p) => !p.plan_status && !p.has_plan_rows).length;
+
+  const failed = participants.filter((p) => isFailedStatus(p.plan_status, p.plan_status_stale)).length;
 
   async function retryPlan(participant: Participant) {
     if (!participant.onboarding_id) {
@@ -142,24 +134,20 @@ export function MealPlansClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="page">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Meal Plans</h1>
-        <p className="text-muted-foreground">Track and view generated meal plans for all participants.</p>
+        <h1 className="page-title">Meal Plans</h1>
+        <p className="page-sub">Track and view generated meal plans for all participants.</p>
       </div>
 
       {/* Stat cards */}
       {!loading && !error && total > 0 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard icon={<Users className="h-5 w-5 text-muted-foreground" />} label="Total" value={total} />
-          <StatCard icon={<CheckCircle className="h-5 w-5 text-emerald-600" />} label="Ready" value={ready} accent="text-emerald-600" />
-          <StatCard icon={<Clock className="h-5 w-5 text-blue-600" />} label="Generating" value={generating} accent="text-blue-600" />
-          <StatCard icon={<AlertCircle className="h-5 w-5 text-muted-foreground" />} label="No plan" value={noPlan} />
-        </div>
+        <StatCards total={total} ready={ready} generating={generating} noPlan={noPlan} failed={failed} />
       )}
 
       {noMenu.size > 0 && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
+        <div className="flex items-center gap-2.5 rounded-[14px] border border-red-200 bg-red-50 px-4 py-2.5 text-[15px] font-medium text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
+          <AlertCircle className="h-[18px] w-[18px] shrink-0" />
           {noMenu.size === 1 ? "1 participant has" : `${noMenu.size} participants have`} no menu for today or any later day.
         </div>
       )}
@@ -188,59 +176,56 @@ export function MealPlansClient({
           </p>
         </div>
       ) : (
-        <div className="rounded-xl border overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="panel flex-1">
+          <div className="flex-1 overflow-x-auto">
+          <table className="data-table min-w-[900px]">
             <thead>
-              <tr className="border-b bg-muted/50 text-xs text-muted-foreground">
-                <th className="px-4 py-3 text-left font-medium">Participant</th>
-                <th className="px-4 py-3 text-left font-medium">Name</th>
-                <th className="px-4 py-3 text-left font-medium">Status</th>
-                <th className="px-4 py-3 text-left font-medium">Last Updated</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+              <tr>
+                <th className="w-[13%]">Participant</th>
+                <th className="w-[24%]">Name</th>
+                <th className="w-[25%]">Status</th>
+                <th className="w-[16%]">Last Updated</th>
+                <th className="!text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody>
               {participants.map((p) => {
                 const { label, className } = statusLabel(p);
                 const inProgress = isInProgressStatus(p.plan_status);
                 const hasReady = hasUsablePlan(p);
                 const hasFailed = isFailedStatus(p.plan_status, p.plan_status_stale);
                 return (
-                  <tr key={p.user_id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3.5">
-                      <span className="font-mono text-xs font-semibold">{p.participant_id}</span>
-                    </td>
-                    <td className="px-4 py-3.5 text-sm text-muted-foreground">
-                      {p.display_name ?? "—"}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${className}`}>
+                  <tr key={p.user_id}>
+                    <td className="id">{p.participant_id}</td>
+                    <td className="name">{p.display_name ?? "—"}</td>
+                    <td>
+                      <span className={`pill ${className}`}>
                         {inProgress && (
                           <span className="h-1.5 w-1.5 rounded-full border border-current border-t-transparent animate-spin" />
                         )}
                         {label}
                       </span>
                       {noMenu.has(p.user_id) && !inProgress && (
-                        <span className="ml-2 inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-400">
+                        <span className="pill pill-bad ml-2">
                           No menu today
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                    <td className="whitespace-nowrap text-muted-foreground">
                       {fmtDate(p.last_plan_at)}
                     </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-end gap-3">
+                    <td>
+                      <div className="flex items-center justify-end gap-4">
                         <Link
                           href={`/dashboard/preferences?user=${encodeURIComponent(p.user_id)}`}
-                          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                          className="text-link"
                         >
                           Preferences
                         </Link>
                         {hasReady && (
                           <Link
                             href={`/dashboard/recommendations?user=${encodeURIComponent(p.user_id)}`}
-                            className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                            className="btn btn-solid w-[104px]"
                           >
                             View Plan
                           </Link>
@@ -250,7 +235,7 @@ export function MealPlansClient({
                             type="button"
                             onClick={() => retryPlan(p)}
                             disabled={retryingId === p.user_id}
-                            className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
+                            className="btn btn-line w-[104px]"
                             title={hasReady ? "Retry next missing week" : undefined}
                           >
                             {retryingId === p.user_id ? "Retrying..." : "Retry"}
@@ -259,7 +244,7 @@ export function MealPlansClient({
                         {!hasReady && !hasFailed && !inProgress && (
                           <Link
                             href={`/onboarding?participant_id=${encodeURIComponent(p.user_id)}`}
-                            className="rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
+                            className="btn btn-line w-[104px]"
                           >
                             Onboard
                           </Link>
@@ -271,32 +256,12 @@ export function MealPlansClient({
               })}
             </tbody>
           </table>
-          <div className="px-4 py-2.5 border-t bg-muted/30 text-xs text-muted-foreground">
+          </div>
+          <div className="panel-foot">
             {total} participant{total !== 1 ? "s" : ""}
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function StatCard({
-  icon, label, value, accent = "text-foreground",
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  accent?: string;
-}) {
-  return (
-    <div className="rounded-xl border bg-card p-4 flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted shrink-0">
-        {icon}
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className={`text-xl font-bold ${accent}`}>{value}</p>
-      </div>
     </div>
   );
 }

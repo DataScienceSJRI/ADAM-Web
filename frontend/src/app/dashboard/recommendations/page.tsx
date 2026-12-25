@@ -75,10 +75,6 @@ const AVATAR_COLORS = [
   "bg-rose-500", "bg-cyan-600", "bg-fuchsia-500", "bg-lime-600",
 ];
 
-function glColor(_gl: number | null): string {
-  return "text-muted-foreground";
-}
-
 function avatarColor(uid: string) {
   const n = uid.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
   return AVATAR_COLORS[n % AVATAR_COLORS.length];
@@ -293,21 +289,21 @@ export default function RecommendationsPage() {
   // ── Render ───────────────────────────────────────────────────────────────────
   if (loading) return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Recommendations</h1>
+      <h1 className="page-title">Recommendations</h1>
       <div className="space-y-2">{[1, 2, 3].map(i => <div key={i} className="h-20 rounded-lg border bg-muted/30 animate-pulse" />)}</div>
     </div>
   );
 
   if (error) return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Recommendations</h1>
+      <h1 className="page-title">Recommendations</h1>
       <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">Failed to load: {error}</div>
     </div>
   );
 
   if (rows.length === 0) return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Recommendations</h1>
+      <h1 className="page-title">Recommendations</h1>
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-24 text-center">
         <p className="text-base font-medium">No recommendations yet</p>
         <p className="mt-1 text-sm text-muted-foreground">Generate a plan to see your 7-day meal recommendations.</p>
@@ -345,16 +341,22 @@ export default function RecommendationsPage() {
   }
 
 
+  // Every day uses the same meal rows, so lunch lines up with lunch across the week.
+  const timingsInView = [...new Set(sortedDates.flatMap(d => Object.keys(byDate[d])))];
+  const timingRows = MEAL_ORDER.filter(t => timingsInView.includes(t)).concat(timingsInView.filter(t => !MEAL_ORDER.includes(t)));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+
   const selectedMealRows = selectedMeal ? byDate[selectedMeal.date]?.[selectedMeal.timing] : null;
   const selectedComments = selectedMeal
     ? comments.filter(c => c.date === selectedMeal.date && c.timings === selectedMeal.timing)
     : [];
 
   return (
-    <div className="space-y-5">
+    <div className="page">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Recommendations</h1>
-        <p className="text-muted-foreground">
+        <h1 className="page-title">Recommendations</h1>
+        <p className="page-sub">
           {userParam
             ? <>
                 <span className="font-medium text-foreground font-mono">{userParam}</span>
@@ -366,6 +368,7 @@ export default function RecommendationsPage() {
             : "Your personalised 7-day meal plan."}
         </p>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
 
       {/* Admin: owner tabs */}
       {currentUser?.user_id === "test@example.com" && plans.length > 0 && (() => {
@@ -404,14 +407,14 @@ export default function RecommendationsPage() {
         const visiblePlans = ownerFilter ? plans.filter(p => p.owner_id === ownerFilter) : plans;
         return (
           <div className="flex items-center gap-2">
-            <label htmlFor="plan-select" className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+            <label htmlFor="plan-select" className="whitespace-nowrap text-sm font-medium text-muted-foreground">
               Plan
             </label>
             <select
               id="plan-select"
               value={activePlanId ?? ""}
               onChange={(e) => setActivePlanId(e.target.value)}
-              className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 max-w-xs"
+              className="h-10 max-w-xs rounded-xl border border-[#bcd6c8] bg-card px-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-border"
             >
               {visiblePlans.map((plan, i) => {
                 const label = i === 0 ? "Latest Plan" : `Plan ${visiblePlans.length - i}`;
@@ -433,12 +436,12 @@ export default function RecommendationsPage() {
       {weeks.length > 1 && (
         <div className="flex gap-1 rounded-lg bg-muted p-1 w-fit">
           <button onClick={() => setActiveWeek("all")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${activeWeek === "all" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${activeWeek === "all" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
             All
           </button>
           {weeks.map(w => (
             <button key={w} onClick={() => setActiveWeek(w)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${activeWeek === w ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${activeWeek === w ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               Week {w}
             </button>
           ))}
@@ -446,13 +449,26 @@ export default function RecommendationsPage() {
       )}
 
 
-      {/* Horizontal 7-day columns */}
-      <div className="overflow-x-auto pb-1">
-        <div className="flex gap-3 min-w-max">
+      </div>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-4 xl:flex-row">
+      {/* Day columns */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-auto">
+        <div
+          className="grid flex-1 gap-x-2"
+          style={{
+            gridTemplateColumns: `repeat(${sortedDates.length}, minmax(0, 1fr))`,
+            gridTemplateRows: `auto repeat(${timingRows.length}, minmax(min-content, 1fr))`,
+            minWidth: sortedDates.length * 122,
+          }}
+        >
           {sortedDates.map(date => (
             <DayColumn
               key={date}
               date={date}
+              isToday={date === today}
+              timingRows={timingRows}
               mealMap={byDate[date]}
               reactions={reactions}
               comments={comments}
@@ -482,6 +498,7 @@ export default function RecommendationsPage() {
           onClose={() => setSelectedMeal(null)}
         />
       )}
+      </div>
     </div>
   );
 }
@@ -489,9 +506,11 @@ export default function RecommendationsPage() {
 // ─── Day column ───────────────────────────────────────────────────────────────
 
 function DayColumn({
-  date, mealMap, reactions, comments, selectedMeal, onSelectMeal, mealGlMap,
+  date, isToday, timingRows, mealMap, reactions, comments, selectedMeal, onSelectMeal, mealGlMap,
 }: {
   date: string;
+  isToday: boolean;
+  timingRows: string[];
   mealMap: Record<string, RecommendationRow[]>;
   reactions: MealReaction[];
   comments: MealComment[];
@@ -500,36 +519,34 @@ function DayColumn({
   mealGlMap: Map<string, number | null>;
 }) {
   const d = new Date(date + "T00:00:00");
-  const sortedTimings = MEAL_ORDER.filter(t => mealMap[t]).concat(Object.keys(mealMap).filter(t => !MEAL_ORDER.includes(t)));
 
   // Daily GL = sum of all Meal_GL values for this date
-  const dailyGL = sortedTimings.reduce<number | null>((acc, t) => {
-    const val = mealGlMap.get(`${date}|${t}`);
+  const dailyGL = timingRows.reduce<number | null>((acc, t) => {
+    const val = mealMap[t] ? mealGlMap.get(`${date}|${t}`) : null;
     if (val == null) return acc;
     return (acc ?? 0) + val;
   }, null);
 
   return (
-    <div className="w-44 flex-shrink-0 rounded-xl border overflow-hidden">
+    <div className="grid grid-rows-subgrid overflow-hidden rounded-2xl border bg-card" style={{ gridRow: `span ${timingRows.length + 1}` }}>
       {/* Date header */}
-      <div className="bg-muted/50 px-3 py-2.5 text-center border-b">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className={`border-b px-2 py-2.5 text-center ${isToday ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+        <p className="text-xs font-semibold uppercase tracking-wide">
           {d.toLocaleDateString("en-IN", { weekday: "short" })}
         </p>
-        <p className="text-2xl font-bold leading-tight">{d.getDate()}</p>
-        <p className="text-[10px] text-muted-foreground">
+        <p className={`text-2xl font-bold leading-tight ${isToday ? "" : "text-foreground"}`}>{d.getDate()}</p>
+        <p className="text-[13px]">
           {d.toLocaleDateString("en-IN", { month: "short" })}
+          {dailyGL != null && (
+            <> · <span className={`font-bold ${isToday ? "" : "text-foreground"}`} title="Daily GL">GL {Math.round(dailyGL)}</span></>
+          )}
         </p>
-        {dailyGL != null && (
-          <p className={`text-[10px] font-semibold mt-0.5 ${glColor(dailyGL / sortedTimings.length)}`} title="Daily GL">
-            GL {Math.round(dailyGL)}
-          </p>
-        )}
       </div>
 
       {/* Meal slots */}
-      {sortedTimings.map(timing => {
+      {timingRows.map(timing => {
         const mealRows = mealMap[timing];
+        if (!mealRows) return <div key={timing} className="border-b last:border-b-0" />;
         const comboReacts = reactions.filter(r => r.date === date && r.timings === timing && r.recommendation_pkey == null);
         const likedBy = comboReacts.filter(r => r.reaction === "liked");
         const dislikedBy = comboReacts.filter(r => r.reaction === "disliked");
@@ -541,43 +558,43 @@ function DayColumn({
           <button
             key={timing}
             onClick={() => onSelectMeal(isSelected ? null : { date, timing })}
-            className={`w-full text-left px-3 py-2.5 border-b last:border-0 transition-colors ${
-              isSelected ? "bg-primary/10 border-l-2 border-l-primary" : "hover:bg-muted/30"
+            aria-pressed={isSelected}
+            className={`flex w-full cursor-pointer flex-col items-stretch justify-start gap-1.5 border-b px-3 py-3 text-left transition-colors last:border-b-0 ${
+              isSelected ? "bg-accent ring-2 ring-inset ring-primary" : "hover:bg-muted/60"
             }`}
           >
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">{timing}</p>
+            <span className="flex flex-wrap items-center justify-between gap-x-2">
+              <span className="text-xs font-bold uppercase tracking-wide text-primary">{timing}</span>
               {mealGL != null && (
-                <span className={`text-[10px] font-semibold ${glColor(mealGL)}`} title="Meal GL">
+                <span className="text-xs font-semibold text-muted-foreground" title="Meal GL">
                   GL {mealGL.toFixed(1)}
                 </span>
               )}
-            </div>
-            {mealRows.slice(0, 2).map(row => (
-              <p key={row.Pkey} className="text-xs leading-snug truncate">{row.Food_Name ?? row.Food_Name_desc ?? "—"}</p>
+            </span>
+            {mealRows.map(row => (
+              <span key={row.Pkey} className="block break-words text-sm leading-[18px]">{row.Food_Name ?? row.Food_Name_desc ?? "—"}</span>
             ))}
-            {mealRows.length > 2 && (
-              <p className="text-[10px] text-muted-foreground">+{mealRows.length - 2} more</p>
-            )}
 
             {/* Reaction + comment counts */}
-            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-              {likedBy.length > 0 && (
-                <span className="flex items-center gap-0.5 text-[10px] font-medium text-emerald-600">
-                  <ThumbsUp className="h-2.5 w-2.5" /> {likedBy.length}
-                </span>
-              )}
-              {dislikedBy.length > 0 && (
-                <span className="flex items-center gap-0.5 text-[10px] font-medium text-rose-500">
-                  <ThumbsDown className="h-2.5 w-2.5" /> {dislikedBy.length}
-                </span>
-              )}
-              {commentCount > 0 && (
-                <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
-                  <MessageCircle className="h-2.5 w-2.5" /> {commentCount}
-                </span>
-              )}
-            </div>
+            {(likedBy.length > 0 || dislikedBy.length > 0 || commentCount > 0) && (
+              <span className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                {likedBy.length > 0 && (
+                  <span className="flex items-center gap-0.5 text-emerald-600">
+                    <ThumbsUp className="h-3 w-3" /> {likedBy.length}
+                  </span>
+                )}
+                {dislikedBy.length > 0 && (
+                  <span className="flex items-center gap-0.5 text-rose-500">
+                    <ThumbsDown className="h-3 w-3" /> {dislikedBy.length}
+                  </span>
+                )}
+                {commentCount > 0 && (
+                  <span className="flex items-center gap-0.5 text-muted-foreground">
+                    <MessageCircle className="h-3 w-3" /> {commentCount}
+                  </span>
+                )}
+              </span>
+            )}
           </button>
         );
       })}
@@ -620,21 +637,21 @@ function MealDetailPanel({
   }
 
   return (
-    <div className="rounded-xl border bg-card shadow-sm">
+    <aside className="panel shrink-0 xl:w-[362px]">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-3.5 border-b">
         <div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {new Date(date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
           </p>
-          <p className="text-lg font-semibold">{timing}</p>
+          <p className="text-xl font-bold">{timing}</p>
         </div>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1.5 rounded-md hover:bg-muted transition-colors">
+        <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground p-1.5 rounded-md hover:bg-muted transition-colors">
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="p-5 space-y-6">
+      <div className="flex flex-1 flex-col gap-4 p-[18px]">
         {/* Food items */}
         <div className="space-y-2">
           {mealRows.map(row => {
@@ -646,17 +663,17 @@ function MealDetailPanel({
             const glInfo = recipeCode ? glItemMap.get(`${date}|${timing}|${recipeCode}`) : null;
 
             return (
-              <div key={row.Pkey} className="flex items-center gap-3 rounded-lg bg-muted/40 px-3.5 py-2.5">
+              <div key={row.Pkey} className="flex items-center gap-3 rounded-[14px] bg-muted px-3.5 py-3">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium">{row.Food_Name ?? row.Food_Name_desc ?? "—"}</p>
+                  <p className="text-[15px] font-semibold">{row.Food_Name ?? row.Food_Name_desc ?? "—"}</p>
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                       {row.Food_Qty != null && `${row.Food_Qty}${row.R_desc ? ` ${row.R_desc}` : ""}`}
                       {row.Food_Qty != null && row.Energy_kcal != null && " · "}
                       {row.Energy_kcal != null && `${Math.round(row.Energy_kcal)} kcal`}
                     </p>
                     {glInfo?.GL != null && (
-                      <span className={`text-xs font-medium ${glColor(glInfo.GL)}`} title={glInfo.GI_Avg != null ? `GI avg: ${Math.round(glInfo.GI_Avg)}` : undefined}>
+                      <span className="text-[13px] text-muted-foreground" title={glInfo.GI_Avg != null ? `GI avg: ${Math.round(glInfo.GI_Avg)}` : undefined}>
                         GL {glInfo.GL.toFixed(1)}
                       </span>
                     )}
@@ -672,15 +689,17 @@ function MealDetailPanel({
                   )}
                   <button
                     onClick={() => onItemReact(row.Pkey, myReact, "liked")}
-                    className={`p-1 rounded transition-colors ${myReact === "liked" ? "text-emerald-600" : "text-muted-foreground hover:text-emerald-600"}`}
+                    aria-label="Like"
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border bg-card transition-colors ${myReact === "liked" ? "border-emerald-600 text-emerald-600" : "text-muted-foreground hover:text-emerald-600"}`}
                   >
-                    <ThumbsUp className="h-3.5 w-3.5" />
+                    <ThumbsUp className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => onItemReact(row.Pkey, myReact, "disliked")}
-                    className={`p-1 rounded transition-colors ${myReact === "disliked" ? "text-rose-500" : "text-muted-foreground hover:text-rose-500"}`}
+                    aria-label="Dislike"
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border bg-card transition-colors ${myReact === "disliked" ? "border-rose-500 text-rose-500" : "text-muted-foreground hover:text-rose-500"}`}
                   >
-                    <ThumbsDown className="h-3.5 w-3.5" />
+                    <ThumbsDown className="h-4 w-4" />
                   </button>
                   {itemDisliked.length > 0 && (
                     <div className="flex -space-x-1">
@@ -694,14 +713,14 @@ function MealDetailPanel({
         </div>
 
         {/* Combo reactions + total */}
-        <div className="flex items-center justify-between rounded-lg border px-4 py-2.5">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border px-3.5 py-2.5">
+          <div>
             <p className="text-sm text-muted-foreground">
               Total <span className="font-semibold text-foreground">{Math.round(totalKcal)} kcal</span>
             </p>
             {mealGL != null && (
               <p className="text-sm text-muted-foreground">
-                Meal GL <span className={`font-semibold ${glColor(mealGL)}`}>{mealGL.toFixed(1)}</span>
+                Meal GL <span className="font-semibold text-foreground">{mealGL.toFixed(1)}</span>
               </p>
             )}
           </div>
@@ -714,13 +733,15 @@ function MealDetailPanel({
             )}
             <button
               onClick={() => onComboReact(date, timing, myComboReact, "liked")}
-              className={`p-1.5 rounded transition-colors ${myComboReact === "liked" ? "text-emerald-600" : "text-muted-foreground hover:text-emerald-600"}`}
+              aria-label="Like combo"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border bg-card transition-colors ${myComboReact === "liked" ? "border-emerald-600 text-emerald-600" : "text-muted-foreground hover:text-emerald-600"}`}
             >
               <ThumbsUp className="h-4 w-4" />
             </button>
             <button
               onClick={() => onComboReact(date, timing, myComboReact, "disliked")}
-              className={`p-1.5 rounded transition-colors ${myComboReact === "disliked" ? "text-rose-500" : "text-muted-foreground hover:text-rose-500"}`}
+              aria-label="Dislike combo"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border bg-card transition-colors ${myComboReact === "disliked" ? "border-rose-500 text-rose-500" : "text-muted-foreground hover:text-rose-500"}`}
             >
               <ThumbsDown className="h-4 w-4" />
             </button>
@@ -733,8 +754,8 @@ function MealDetailPanel({
         </div>
 
         {/* Comments */}
-        <div className="space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="flex flex-1 flex-col gap-4">
+          <p className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
             Comments {comments.length > 0 && `· ${comments.length}`}
           </p>
 
@@ -763,20 +784,20 @@ function MealDetailPanel({
           )}
 
           {/* Add comment input */}
-          <div className="flex gap-2.5 items-start">
-            {currentUser && <Avatar userId={currentUser.user_id} displayName={currentUser.display_name} size="md" />}
+          <div className="mt-auto flex items-start gap-2.5">
             <div className="flex-1 flex gap-2">
               <input
                 value={commentText}
                 onChange={e => setCommentText(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitComment(); } }}
                 placeholder="Add a comment…"
-                className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-11 min-w-0 flex-1 rounded-xl border border-[#bcd6c8] bg-background px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring dark:border-border"
               />
               <button
                 onClick={submitComment}
                 disabled={!commentText.trim()}
-                className="p-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-40 hover:bg-primary/90 transition-colors"
+                aria-label="Send comment"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40 hover:bg-primary/90 transition-colors"
               >
                 <Send className="h-4 w-4" />
               </button>
@@ -784,6 +805,6 @@ function MealDetailPanel({
           </div>
         </div>
       </div>
-    </div>
+    </aside>
   );
 }

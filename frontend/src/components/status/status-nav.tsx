@@ -9,8 +9,8 @@ const LINKS = [
 export function StatusNav({ active }: { active: (typeof LINKS)[number]["key"] }) {
   return (
     <header className="border-b bg-card">
-      <nav className="max-w-7xl mx-auto px-6 h-12 flex items-center gap-6">
-        <BrandLockup className="h-10" />
+      <nav className="flex h-[60px] items-center gap-6 px-4 sm:px-8">
+        <BrandLockup className="h-12" />
         <div className="flex items-center gap-1">
           {LINKS.map((link) => {
             const isActive = link.key === active;
@@ -19,9 +19,9 @@ export function StatusNav({ active }: { active: (typeof LINKS)[number]["key"] })
                 key={link.key}
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                className={`inline-flex h-10 items-center rounded-xl px-3.5 text-[15px] font-medium transition-colors ${
                   isActive
-                    ? "bg-muted text-foreground"
+                    ? "bg-accent font-semibold text-accent-foreground"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                 }`}
               >

@@ -129,8 +129,8 @@ export function BasicDetailsForm({
         <CardTitle>Basic Details</CardTitle>
         <CardDescription>Tell us a little about yourself.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <CardContent className="grid content-start gap-x-6 gap-y-7 md:grid-cols-2 lg:grid-cols-5 [&_label]:text-[15px]">
+        <div className="contents">
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Age</label>
             <Input
@@ -164,7 +164,7 @@ export function BasicDetailsForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="contents">
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Weight (kg)</label>
             <Input
@@ -252,10 +252,11 @@ export function BasicDetailsForm({
           )}
         </div>
 
+        <div className="col-span-full grid gap-6 empty:hidden xl:grid-cols-2">
         {(NON_VEG_TYPES as readonly string[]).includes(form.dietary_type) && (
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Preferred Non-Veg Days</label>
-            <div className="flex gap-1.5 flex-wrap">
+            <div className="flex gap-2 flex-wrap">
               {DAYS.map((day) => (
                 <button
                   key={day}
@@ -266,9 +267,9 @@ export function BasicDetailsForm({
                       : [...form.non_veg_days, day];
                     update("non_veg_days", next);
                   }}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`h-[50px] min-w-16 flex-1 rounded-xl border px-3 text-sm font-semibold transition-colors ${
                     form.non_veg_days.includes(day)
-                      ? "border-primary bg-primary/10 text-primary"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-foreground hover:bg-muted"
                   }`}
                 >
@@ -285,7 +286,7 @@ export function BasicDetailsForm({
         {form.dietary_type === "Non Veg" && (
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Non-Veg Preferences</label>
-            <div className="flex gap-1.5 flex-wrap">
+            <div className="flex gap-2 flex-wrap">
               {NON_VEG_MEAT_TYPES.map((type) => (
                 <button
                   key={type}
@@ -296,9 +297,9 @@ export function BasicDetailsForm({
                       : [...form.non_veg_types, type];
                     update("non_veg_types", next);
                   }}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`h-[50px] min-w-16 flex-1 rounded-xl border px-3 text-sm font-semibold transition-colors ${
                     form.non_veg_types.includes(type)
-                      ? "border-primary bg-primary/10 text-primary"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-foreground hover:bg-muted"
                   }`}
                 >
@@ -312,6 +313,8 @@ export function BasicDetailsForm({
           </div>
         )}
 
+        </div>
+
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Do you prefer millet recipes?</label>
           <div className="flex gap-2">
@@ -320,9 +323,9 @@ export function BasicDetailsForm({
                 key={opt}
                 type="button"
                 onClick={() => update("millets_preferred", opt === "Yes")}
-                className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
+                className={`h-[50px] flex-1 rounded-xl border px-3 text-sm font-semibold transition-colors ${
                   form.millets_preferred === (opt === "Yes")
-                    ? "border-primary bg-primary/10 text-primary"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background text-foreground hover:bg-muted"
                 }`}
               >
@@ -333,7 +336,7 @@ export function BasicDetailsForm({
         </div>
 
         {/* Meal times */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 lg:col-span-3 lg:col-start-1">
           <label className="text-sm font-medium">
             Meal Times{" "}
             <span className="font-normal text-muted-foreground">(optional)</span>
@@ -366,7 +369,7 @@ export function BasicDetailsForm({
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="self-end space-y-1.5">
           <label className="text-sm font-medium">
             Daily Step Count{" "}
             <span className="font-normal text-muted-foreground">(optional)</span>
@@ -382,8 +385,8 @@ export function BasicDetailsForm({
           {errors.step_count && <p className="text-xs text-destructive">{errors.step_count}</p>}
         </div>
 
-        <div className="flex justify-end pt-2">
-          <Button onClick={handleNext} disabled={loading}>
+        <div className="col-span-full flex justify-end pt-2">
+          <Button onClick={handleNext} disabled={loading} className="h-12 min-w-44 text-base">
             {loading ? "Loading preferences…" : "Next →"}
           </Button>
         </div>

@@ -134,7 +134,7 @@ export default function RecipeIssuesPage() {
     <div className="min-h-screen bg-background">
       <StatusNav active="recipe-issues" />
 
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-8 sm:py-12 lg:px-10">
+      <div className="space-y-5 px-4 py-5 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Recipe Data Issues</h1>

@@ -22,23 +22,22 @@ export function DashboardHeader({ role }: { role: string }) {
 
   return (
     <header className="shrink-0 border-b bg-card/90 backdrop-blur-xl">
-      <div className="flex min-h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/dashboard/users" className="flex shrink-0 flex-col items-start justify-center py-1">
-          <BrandLockup className="h-11" />
-          <span className="pl-1 text-[9px] font-medium uppercase leading-none tracking-[0.18em] text-muted-foreground">{role}</span>
+      <div className="flex min-h-[68px] items-center gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8">
+        <Link href="/dashboard/users" className="flex shrink-0 items-center lg:flex-1">
+          <BrandLockup className="h-11 sm:h-[52px]" />
         </Link>
 
         {isCoordinator && (
-          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
+          <nav className="hidden min-w-0 items-center justify-center gap-1 lg:flex">
             {mainNav.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${
-                  active
-                      ? "bg-accent text-accent-foreground"
+                  className={`inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-[15px] font-medium transition-colors ${
+                    active
+                      ? "bg-accent font-semibold text-accent-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
@@ -48,13 +47,13 @@ export function DashboardHeader({ role }: { role: string }) {
               );
             })}
             {isRecommendations && (
-              <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground">
+              <span className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-accent px-3.5 text-[15px] font-semibold text-accent-foreground">
                 <LayoutDashboard className="h-4 w-4" />
                 View Plan
               </span>
             )}
             {isPreferences && (
-              <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground">
+              <span className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-accent px-3.5 text-[15px] font-semibold text-accent-foreground">
                 <ClipboardList className="h-4 w-4" />
                 Preferences
               </span>
@@ -62,9 +61,9 @@ export function DashboardHeader({ role }: { role: string }) {
           </nav>
         )}
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center justify-end gap-3 lg:ml-0 lg:flex-1">
           <ThemeToggle />
-          <UserNav />
+          <UserNav role={role} />
         </div>
       </div>
 

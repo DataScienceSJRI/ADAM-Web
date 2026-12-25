@@ -156,10 +156,10 @@ export default async function SessionsPage() {
 
 function SessionsLayout({ sessions }: { sessions: SessionRow[] }) {
   return (
-    <div className="space-y-6">
+    <div className="page">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Session History</h1>
-        <p className="text-muted-foreground">All onboarding sessions for your participants.</p>
+        <h1 className="page-title">Session History</h1>
+        <p className="page-sub">All onboarding sessions for your participants.</p>
       </div>
 
       {sessions.length === 0 ? (
@@ -170,71 +170,74 @@ function SessionsLayout({ sessions }: { sessions: SessionRow[] }) {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
+        <div className="panel flex-1">
+          <div className="flex-1 overflow-x-auto">
+          <table className="data-table min-w-[1100px]">
             <thead>
-              <tr className="border-b bg-muted/50 text-xs text-muted-foreground">
-                <th className="px-4 py-3 text-left font-medium">Participant</th>
-                <th className="px-4 py-3 text-left font-medium">Recruited by</th>
-                <th className="px-4 py-3 text-left font-medium">Date</th>
-                <th className="px-4 py-3 text-left font-medium">Profile</th>
-                <th className="px-4 py-3 text-left font-medium">Diet</th>
-                <th className="px-4 py-3 text-left font-medium">Meal Plan</th>
+              <tr>
+                <th>Participant</th>
+                <th>Recruited by</th>
+                <th>Date</th>
+                <th>Profile</th>
+                <th>Diet</th>
+                <th>Meal Plan</th>
               </tr>
             </thead>
             <tbody>
               {sessions.map((s) => (
                 <Fragment key={s.onboarding_id}>
-                  <tr className="border-b hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3">
-                      <span className="font-mono text-xs font-medium">{s.user_id}</span>
-                    </td>
-                    <td className="px-4 py-3">
+                  <tr>
+                    <td className="id">{s.user_id}</td>
+                    <td>
                       {s.recruited_by ? (
-                        <span className="text-xs" title={s.recruited_by}>
+                        <span title={s.recruited_by}>
                           {s.recruited_by.split("@")[0]}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs">{fmtDate(s.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap">{fmtDate(s.created_at)}</td>
+                    <td>
                       {s.basic ? (
-                        <span className="text-xs">
+                        <span className="whitespace-nowrap">
                           {s.basic.Gender}, {s.basic.Age}y, {s.basic.Weight}kg, {s.basic.Height}cm
                           {s.basic.Hba1c != null && <>, HbA1c: {s.basic.Hba1c}</>}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <span className="text-xs">{s.diet ?? "—"}</span>
+                    <td>
+                      {s.diet ?? "—"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       {(() => {
                         const planId = s.plan?.plan_id ?? (s.plan_status?.startsWith("ok:") ? s.plan_id : null);
                         if (planId) {
                           return (
                             <Link
                               href={`/dashboard/recommendations?plan=${planId}&user=${encodeURIComponent(s.user_id)}`}
-                              className="text-xs font-medium text-primary hover:underline"
+                              className="whitespace-nowrap font-bold text-primary hover:underline"
                             >
                               View Meals →
                             </Link>
                           );
                         }
                         if (s.plan_status === "generating" || s.plan_status === "optimizing") {
-                          return <span className="text-xs text-blue-600">Generating…</span>;
+                          return <span className="pill pill-gen">Generating…</span>;
                         }
-                        if (s.plan_status?.startsWith("error")) {
-                          return <span className="text-xs text-destructive">Failed</span>;
+                        if (
+                          s.plan_status?.startsWith("error") ||
+                          s.plan_status?.includes("No solution") ||
+                          s.plan_status?.includes("No feasible")
+                        ) {
+                          return <span className="pill pill-bad" title={s.plan_status}>Failed</span>;
                         }
                         if (s.plan_status) {
-                          return <span className="text-xs text-muted-foreground">{s.plan_status}</span>;
+                          return <span className="text-muted-foreground">{s.plan_status}</span>;
                         }
-                        return <span className="text-xs text-muted-foreground">No plan generated</span>;
+                        return <span className="text-muted-foreground">No plan generated</span>;
                       })()}
                     </td>
                   </tr>
@@ -242,7 +245,8 @@ function SessionsLayout({ sessions }: { sessions: SessionRow[] }) {
               ))}
             </tbody>
           </table>
-          <div className="px-4 py-2.5 border-t bg-muted/30 text-xs text-muted-foreground">
+          </div>
+          <div className="panel-foot">
             {sessions.length} session{sessions.length !== 1 ? "s" : ""}
           </div>
         </div>

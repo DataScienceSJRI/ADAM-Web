@@ -199,7 +199,7 @@ export default function DeveloperInfeasiblePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-10 space-y-6">
+      <div className="space-y-5 px-4 py-5 sm:px-8">
         <div>
           <Link
             href="/status"

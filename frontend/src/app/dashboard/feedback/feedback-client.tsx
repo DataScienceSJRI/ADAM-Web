@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { Search, AlertTriangle, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
 import { MealTicks, phoneMeal } from "@/components/photo-meal";
 import { formatIST, resizedImageUrl } from "@/lib/utils";
@@ -88,25 +88,9 @@ function isoWeek(dateStr: string): number {
   return 1 + Math.round(((tmp.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
 }
 
-function MealSlotBadge({ slot }: { slot: string }) {
-  return (
-    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium capitalize text-muted-foreground">
-      {slot}
-    </span>
-  );
-}
-
 function StatusBadge({ status }: { status: Review["review_status"] }) {
-  const styles = {
-    pending: "bg-muted text-muted-foreground ring-1 ring-border",
-    approved: "bg-[#D9F5EF] text-[#2F5D57] dark:bg-[#26352f] dark:text-[#D9F5EF]",
-    rejected: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400",
-  };
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${styles[status]}`}>
-      {status}
-    </span>
-  );
+  const styles = { pending: "pill-warn", approved: "pill-gen", rejected: "pill-bad" };
+  return <span className={`pill capitalize ${styles[status]}`}>{status}</span>;
 }
 
 // Indeterminate checkbox helper
@@ -121,7 +105,7 @@ function IndeterminateCheckbox({
       type="checkbox"
       checked={checked}
       onChange={onChange}
-      className={`h-3.5 w-3.5 rounded border-muted-foreground/40 accent-primary cursor-pointer ${className ?? ""}`}
+      className={`h-4 w-4 rounded border-muted-foreground/40 accent-primary cursor-pointer ${className ?? ""}`}
     />
   );
 }
@@ -166,10 +150,10 @@ function FeedbackParticipantRail({
   }, [participants, query]);
 
   return (
-    <aside className="flex max-h-[28rem] min-h-0 flex-col overflow-hidden rounded-2xl border bg-card/90 p-3 shadow-sm shadow-black/[0.03] lg:sticky lg:top-4 lg:h-[calc(100vh-8rem)] lg:max-h-none">
-      <div className="mb-3 shrink-0">
-        <p className="text-sm font-semibold">Participants</p>
-        <p className="text-xs text-muted-foreground">{participants.length} with meal images</p>
+    <aside className="panel max-h-[28rem] min-h-0 p-3 lg:sticky lg:top-0 lg:h-[calc(100vh-11rem)] lg:max-h-none">
+      <div className="mb-2.5 shrink-0 px-0.5">
+        <p className="text-base font-bold">Participants</p>
+        <p className="text-[13px] text-muted-foreground">{participants.length} with meal images</p>
       </div>
       {showCohortSwitch && (
         <div className="mb-3 inline-flex w-full shrink-0 rounded-xl border bg-background/60 p-1">
@@ -181,7 +165,7 @@ function FeedbackParticipantRail({
               key={item.key}
               type="button"
               onClick={() => onCohortChange(item.key)}
-              className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 cohortFilter === item.key
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -193,13 +177,16 @@ function FeedbackParticipantRail({
           ))}
         </div>
       )}
-      <input
-        type="text"
-        value={query}
-        onChange={e => setQuery(e.target.value)}
-        placeholder="Search participant"
-        className="mb-3 h-9 w-full shrink-0 rounded-xl border bg-background/70 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
-      />
+      <div className="relative mb-3 shrink-0">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Search participant"
+          className="h-10 w-full rounded-xl border border-[#bcd6c8] bg-white pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/30 dark:border-border dark:bg-background"
+        />
+      </div>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
         {filtered.length === 0 && (
           <p className="rounded-xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">No participants found</p>
@@ -217,35 +204,27 @@ function FeedbackParticipantRail({
               key={pg.user_id}
               type="button"
               onClick={() => onSelect(pg.user_id)}
-              className={`w-full rounded-xl px-3 py-2.5 text-left transition-colors ${
+              className={`w-full cursor-pointer rounded-xl px-3 py-2 text-left transition-colors ${
                 active ? "bg-primary text-primary-foreground" : "hover:bg-muted"
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-mono text-xs font-semibold">{pg.participant_id ?? pg.user_id}</p>
-                  {pg.display_name && (
-                    <p className={`truncate text-xs ${active ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                      {pg.display_name}
-                    </p>
-                  )}
-                </div>
+              <div className="flex items-center gap-2.5">
+                <span className="shrink-0 font-mono text-[13px] font-semibold">{pg.participant_id ?? pg.user_id}</span>
+                <span className="min-w-0 flex-1 truncate text-sm">{pg.display_name}</span>
                 {pg.pending_count > 0 && (
-                  <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    active ? "bg-primary-foreground text-primary" : "bg-muted text-muted-foreground ring-1 ring-border"
-                  }`}>
+                  <span className="shrink-0 rounded-full bg-amber-100 px-2 text-[13px] font-bold text-amber-800">
                     {pg.pending_count}
                   </span>
                 )}
               </div>
-              <div className="mt-2 flex items-center gap-1.5">
+              <div className="mt-1 flex items-center gap-2.5">
                 <div className={`h-1 flex-1 overflow-hidden rounded-full ${active ? "bg-primary-foreground/25" : "bg-muted"}`}>
                   <div
-                    className={`h-full rounded-full transition-all ${active ? "bg-primary-foreground" : "bg-primary"}`}
+                    className={`h-full rounded-full transition-all ${active ? "bg-primary-foreground" : pct >= 75 ? "bg-emerald-500" : "bg-amber-400"}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className={`shrink-0 text-[10px] tabular-nums ${active ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                <span className={`shrink-0 text-xs tabular-nums ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
                   {reviewed}/{total}
                 </span>
               </div>
@@ -558,10 +537,10 @@ export function FeedbackClient({
         </div>
       )}
 
-      <div className="space-y-6">
+      <div className="page">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Image Feedback</h1>
-          <p className="text-muted-foreground">Pre and post-meal images submitted by participants.</p>
+          <h1 className="page-title">Image Feedback</h1>
+          <p className="page-sub">Pre and post-meal images submitted by participants.</p>
         </div>
 
         {initialError ? (
@@ -574,7 +553,7 @@ export function FeedbackClient({
             <p className="mt-1 text-sm text-muted-foreground">Images submitted by participants will appear here.</p>
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
+          <div className="grid flex-1 gap-5 lg:grid-cols-[302px_minmax(0,1fr)]">
             <FeedbackParticipantRail
               participants={sortedParticipants}
               selectedId={selectedId}
@@ -587,69 +566,72 @@ export function FeedbackClient({
             />
 
             {/* Table panel */}
-            <div className="min-w-0 space-y-3">
+            <div className="flex min-w-0 flex-col gap-3">
               {selectedLoading && !selected ? (
                 <div className="flex items-center justify-center rounded-xl border border-dashed py-24">
                   <p className="text-sm text-muted-foreground">Loading reviews…</p>
                 </div>
               ) : selected && (
                 <>
-                  {/* Participant heading + controls */}
-                  <div className="flex items-start justify-between gap-4 flex-wrap">
+                  {/* Participant, date navigator, jump to pending */}
+                  <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
                     <div>
-                      <p className="font-semibold">{selected.display_name ?? selected.participant_id}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{selected.participant_id}</p>
+                      <p className="text-lg font-bold">{selected.display_name ?? selected.participant_id}</p>
+                      <p className="font-mono text-[13px] text-muted-foreground">{selected.participant_id}</p>
                     </div>
-                    {/* Jump to pending */}
-                    {counts.pending > 0 && statusFilter !== "approved" && statusFilter !== "rejected" && (
-                      <button
-                        onClick={jumpToFirstPending}
-                        className="shrink-0 rounded-lg border bg-accent px-3 py-1.5 text-xs text-accent-foreground transition-colors hover:bg-accent/80"
-                      >
-                        Jump to first pending
-                      </button>
+
+                    {uniqueDates.length > 0 && currentDateStr ? (
+                      <div className="flex items-center justify-center gap-4">
+                        <button
+                          onClick={() => setDateIndex(i => Math.min(uniqueDates.length - 1, i + 1))}
+                          disabled={dateIndex >= uniqueDates.length - 1}
+                          aria-label="Previous day"
+                          className="btn btn-line h-11 w-11 px-0 disabled:opacity-30"
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </button>
+                        <div className="min-w-48 text-center">
+                          <p className="text-base font-bold">
+                            {formatIST(currentDateStr, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}
+                          </p>
+                          <p className="text-[13px] text-muted-foreground">
+                            {dateIndex + 1} of {uniqueDates.length} days · Wk {isoWeek(currentDateStr)}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => setDateIndex(i => Math.max(0, i - 1))}
+                          disabled={dateIndex === 0}
+                          aria-label="Next day"
+                          className="btn btn-line h-11 w-11 px-0 disabled:opacity-30"
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div />
                     )}
+
+                    <div className="flex justify-end">
+                      {counts.pending > 0 && statusFilter !== "approved" && statusFilter !== "rejected" && (
+                        <button
+                          onClick={jumpToFirstPending}
+                          className="btn btn-line btn-lg bg-accent text-sm"
+                        >
+                          Jump to first pending
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Date navigator */}
-                  {uniqueDates.length > 0 && currentDateStr && (
-                    <div className="flex items-center justify-between rounded-xl border bg-muted/10 px-4 py-2.5">
-                      <button
-                        onClick={() => setDateIndex(i => Math.min(uniqueDates.length - 1, i + 1))}
-                        disabled={dateIndex >= uniqueDates.length - 1}
-                        className="p-1 rounded-md hover:bg-muted transition-colors disabled:opacity-30"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <div className="text-center">
-                        <p className="text-sm font-semibold">
-                          {formatIST(currentDateStr, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {dateIndex + 1} of {uniqueDates.length} days · Wk {isoWeek(currentDateStr)}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setDateIndex(i => Math.max(0, i - 1))}
-                        disabled={dateIndex === 0}
-                        className="p-1 rounded-md hover:bg-muted transition-colors disabled:opacity-30"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-
                   {/* Status filter */}
-                  <div className="flex rounded-lg border overflow-hidden text-xs w-fit">
+                  <div className="flex flex-wrap gap-1.5">
                     {(["all", "pending", "approved", "rejected"] as const).map(f => (
                       <button
                         key={f}
                         onClick={() => setStatusFilter(f)}
-                        className={`px-3 py-1.5 capitalize transition-colors ${
-                          statusFilter === f ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                        }`}
+                        className={`chip capitalize ${statusFilter === f ? "chip-on" : ""}`}
                       >
-                        {f} <span className="opacity-60">({counts[f]})</span>
+                        {f} ({counts[f]})
                       </button>
                     ))}
                   </div>
@@ -659,12 +641,13 @@ export function FeedbackClient({
                       <p className="text-sm text-muted-foreground">No records match these filters.</p>
                     </div>
                   ) : (
-                    <div className="rounded-xl border overflow-hidden">
-                      <table className="w-full text-sm">
+                    <div className="panel">
+                      <div className="overflow-x-auto">
+                      <table className="data-table min-w-[900px]">
                         <thead>
-                          <tr className="border-b bg-muted/30">
+                          <tr>
                             {statusFilter === "pending" && (
-                              <th className="px-4 py-2.5 w-8">
+                              <th className="w-10">
                                 <IndeterminateCheckbox
                                   checked={allPageSelected}
                                   indeterminate={somePageSelected}
@@ -672,15 +655,15 @@ export function FeedbackClient({
                                 />
                               </th>
                             )}
-                            <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Meal</th>
-                            <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Status</th>
-                            <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Waiting</th>
-                            <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Reviewed by</th>
-                            <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground">Images</th>
-                            <th className="px-4 py-2.5 w-8" />
+                            <th className="w-[18%]">Meal</th>
+                            <th className="w-[15%]">Status</th>
+                            <th className="w-[14%]">Waiting</th>
+                            <th className="w-[16%]">Reviewed by</th>
+                            <th>Images</th>
+                            <th className="w-16" />
                           </tr>
                         </thead>
-                        <tbody className="divide-y">
+                        <tbody>
                           {pagedGroups.map(g => {
                             const status = groupStatus(g);
                             const phone = phoneMeal(g.pre?.tracked_foods_by_ai);
@@ -692,10 +675,10 @@ export function FeedbackClient({
                             return (
                               <tr
                                 key={g.key}
-                                className={`transition-colors ${isChecked ? "bg-primary/5" : "hover:bg-muted/30"} cursor-pointer bg-[#fbfbfb] dark:bg-transparent`}
+                                className={`cursor-pointer ${isChecked ? "bg-primary/5" : ""}`}
                               >
                                 {statusFilter === "pending" && (
-                                  <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                                  <td onClick={e => e.stopPropagation()}>
                                     <input
                                       type="checkbox"
                                       checked={isChecked}
@@ -704,23 +687,23 @@ export function FeedbackClient({
                                         if (isChecked) next.delete(g.key); else next.add(g.key);
                                         return next;
                                       })}
-                                      className="h-3.5 w-3.5 rounded border-muted-foreground/40 accent-primary cursor-pointer"
+                                      className="h-4 w-4 rounded border-muted-foreground/40 accent-primary cursor-pointer"
                                     />
                                   </td>
                                 )}
-                                <td className="px-4 py-3" onClick={() => openModal(g)}>
+                                <td onClick={() => openModal(g)}>
                                   {g.meal_slot ? (
-                                    <div className="flex flex-col items-start gap-1">
-                                      <MealSlotBadge slot={g.meal_slot} />
-                                      <span className="text-[10px] text-muted-foreground tabular-nums">
+                                    <div className="flex flex-col items-start">
+                                      <span className="text-base font-bold capitalize">{g.meal_slot}</span>
+                                      <span className="text-[13px] text-muted-foreground tabular-nums">
                                         {formatIST(g.date, { hour: "2-digit", minute: "2-digit" })}
                                       </span>
                                     </div>
                                   ) : (
-                                    <span className="text-xs text-muted-foreground">—</span>
+                                    <span className="text-muted-foreground">—</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-3" onClick={() => openModal(g)}>
+                                <td onClick={() => openModal(g)}>
                                   <div className="flex items-center gap-1.5">
                                     <StatusBadge status={status} />
                                     {phone && <MealTicks status={phone.matchStatus} />}
@@ -729,43 +712,43 @@ export function FeedbackClient({
                                     )}
                                   </div>
                                 </td>
-                                <td className="px-4 py-3" onClick={() => openModal(g)}>
+                                <td onClick={() => openModal(g)}>
                                   {status === "pending" ? (
-                                    <span className="text-xs text-muted-foreground tabular-nums">{waiting}</span>
+                                    <span className="tabular-nums text-muted-foreground">{waiting}</span>
                                   ) : (
-                                    <span className="text-xs text-muted-foreground">—</span>
+                                    <span className="text-muted-foreground">—</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-3" onClick={() => openModal(g)}>
+                                <td onClick={() => openModal(g)}>
                                   {reviewedByLabel ? (
-                                    <span className="text-xs text-foreground truncate max-w-[100px] block" title={reviewedBy ?? ""}>
+                                    <span className="block max-w-[180px] truncate" title={reviewedBy ?? ""}>
                                       {reviewedByLabel}
                                     </span>
                                   ) : (
-                                    <span className="text-xs text-muted-foreground">—</span>
+                                    <span className="text-muted-foreground">—</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-3" onClick={() => openModal(g)}>
-                                  <div className="flex items-center gap-2">
-                                    <div className="flex flex-col items-center gap-0.5">
-                                      <span className="text-[9px] text-muted-foreground uppercase tracking-wide">Pre</span>
+                                <td onClick={() => openModal(g)}>
+                                  <div className="flex items-start gap-4 py-2">
+                                    <div className="flex flex-col gap-1">
+                                      <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Pre</span>
                                       {g.pre?.pre_image_id ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={resizedImageUrl(g.pre.pre_image_id, 96) ?? undefined} alt="pre" className="w-10 h-10 object-cover rounded-md border" />
+                                        <img src={resizedImageUrl(g.pre.pre_image_id, 360) ?? undefined} alt="pre" loading="lazy" className="h-28 w-[164px] rounded-[10px] border object-cover" />
                                       ) : (
-                                        <div className="w-10 h-10 rounded-md border border-dashed flex items-center justify-center" title="No pre-meal image">
-                                          <AlertTriangle className="h-3.5 w-3.5 text-primary" />
+                                        <div className="flex h-28 w-[164px] items-center justify-center rounded-[10px] border border-dashed" title="No pre-meal image">
+                                          <AlertTriangle className="h-5 w-5 text-primary" />
                                         </div>
                                       )}
                                     </div>
-                                    <div className={phone ? "hidden" : "flex flex-col items-center gap-0.5"}>
-                                      <span className="text-[9px] text-muted-foreground uppercase tracking-wide">Post</span>
+                                    <div className={phone ? "hidden" : "flex flex-col gap-1"}>
+                                      <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Post</span>
                                       {g.post?.post_image_id ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={resizedImageUrl(g.post.post_image_id, 96) ?? undefined} alt="post" className="w-10 h-10 object-cover rounded-md border" />
+                                        <img src={resizedImageUrl(g.post.post_image_id, 360) ?? undefined} alt="post" loading="lazy" className="h-28 w-[164px] rounded-[10px] border object-cover" />
                                       ) : (
-                                        <div className="w-10 h-10 rounded-md border border-dashed flex items-center justify-center" title="No post-meal image">
-                                          <AlertTriangle className="h-3.5 w-3.5 text-primary" />
+                                        <div className="flex h-28 w-[164px] items-center justify-center rounded-[10px] border border-dashed" title="No post-meal image">
+                                          <AlertTriangle className="h-5 w-5 text-primary" />
                                         </div>
                                       )}
                                     </div>
@@ -792,9 +775,9 @@ export function FeedbackClient({
                                     <button
                                       onClick={() => setConfirmDeleteKey(g.key)}
                                       title="Delete this entry"
-                                      className="p-1 rounded-md text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                                      className="cursor-pointer rounded-lg p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                                     >
-                                      <Trash2 className="h-3.5 w-3.5" />
+                                      <Trash2 className="h-[18px] w-[18px]" />
                                     </button>
                                   )}
                                 </td>
@@ -803,6 +786,7 @@ export function FeedbackClient({
                           })}
                         </tbody>
                       </table>
+                      </div>
 
                       {totalPages > 1 && (
                         <div className="flex items-center justify-between px-4 py-3 border-t bg-muted/10">

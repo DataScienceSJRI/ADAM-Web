@@ -53,12 +53,15 @@ export function OutsideFoodClient({
     return () => clearInterval(interval);
   }, [load]);
 
+  // Furthest over the limit first.
+  const sorted = [...flagged].sort((a, b) => b.week_count - b.week_limit - (a.week_count - a.week_limit));
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="page">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Outside Food</h1>
-          <p className="text-muted-foreground">
+          <h1 className="page-title">Outside Food</h1>
+          <p className="page-sub">
             Participants who have reached or exceeded their outside-food limit for the current plan week.
           </p>
         </div>
@@ -66,7 +69,7 @@ export function OutsideFoodClient({
           type="button"
           onClick={refresh}
           disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors"
+          className="btn btn-line btn-lg"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
@@ -88,29 +91,26 @@ export function OutsideFoodClient({
       )}
 
       {flagged.length > 0 && (
-        <div className="overflow-hidden rounded-lg border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <div className="panel flex-1">
+          <div className="flex-1 overflow-x-auto">
+          <table className="data-table min-w-[700px]">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Participant</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Week starting</th>
-                <th className="px-4 py-3">Used / Limit</th>
+                <th>Participant</th>
+                <th>Name</th>
+                <th>Week starting</th>
+                <th>Used / Limit</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {flagged.map((p) => (
-                <tr key={p.user_id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-4 py-3.5 font-mono text-xs font-semibold">{p.participant_id ?? p.user_id}</td>
-                  <td className="px-4 py-3.5">{p.display_name ?? "—"}</td>
-                  <td className="px-4 py-3.5 text-muted-foreground">{formatIST(p.week_start_date)}</td>
-                  <td className="px-4 py-3.5">
+            <tbody>
+              {sorted.map((p) => (
+                <tr key={p.user_id}>
+                  <td className="id">{p.participant_id ?? p.user_id}</td>
+                  <td className="name">{p.display_name ?? "—"}</td>
+                  <td className="text-muted-foreground">{formatIST(p.week_start_date)}</td>
+                  <td>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        p.week_count > p.week_limit
-                          ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400"
-                          : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-                      }`}
+                      className={`pill ${p.week_count > p.week_limit ? "pill-bad" : "pill-warn"}`}
                     >
                       {p.week_count}/{p.week_limit}
                     </span>
@@ -119,6 +119,7 @@ export function OutsideFoodClient({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatIST } from "@/lib/utils";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 
 const MEAL_TIMES = ["Breakfast", "Lunch", "Dinner", "Snacks"] as const;
 
@@ -34,7 +35,7 @@ export default function PreferencesPage() {
   return (
     <Suspense fallback={
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">Preferences</h1>
+        <h1 className="page-title">Preferences</h1>
         <div className="space-y-2">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-16 rounded-lg border bg-muted/30 animate-pulse" />
@@ -59,7 +60,6 @@ function PreferencesContent() {
   const [loading, setLoading] = useState(true);
   const [prefLoading, setPrefLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("Breakfast");
   const [viewingUser, setViewingUser] = useState<string | null>(null);
 
   // Load sessions + subcategory map when target user changes
@@ -155,7 +155,7 @@ function PreferencesContent() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">Preferences</h1>
+        <h1 className="page-title">Preferences</h1>
         <div className="space-y-2">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-16 rounded-lg border bg-muted/30 animate-pulse" />
@@ -168,7 +168,7 @@ function PreferencesContent() {
   if (error) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">Preferences</h1>
+        <h1 className="page-title">Preferences</h1>
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
           Failed to load preferences: {error}
         </div>
@@ -176,41 +176,43 @@ function PreferencesContent() {
     );
   }
 
-  const tabPrefs = prefs.filter((p) => p.meal_time === activeTab);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Preferences</h1>
-        <p className="text-muted-foreground">
-          {viewingUser ? (
-            <><span className="font-medium text-foreground">{viewingUser}</span> — meal preferences from onboarding.</>
-          ) : (
-            "Your meal preferences from onboarding."
-          )}
-        </p>
-      </div>
-
-      {/* Session selector */}
-      {sessions.length > 0 && (
-        <div className="flex items-center gap-3">
-          <label className="text-sm font-medium whitespace-nowrap">Session</label>
-          <select
-            value={selectedId ?? ""}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-md border bg-background px-3 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            {sessions.map((s, i) => (
-              <option key={s.onboarding_id} value={s.onboarding_id}>
-                #{sessions.length - i} —{" "}
-                {formatIST(s.created_at, {
-                  day: "numeric", month: "short", year: "numeric",
-                })}
-              </option>
-            ))}
-          </select>
+    <div className="page">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div>
+          <h1 className="page-title">Preferences</h1>
+          <p className="page-sub">
+            {viewingUser ? (
+              <><span className="font-mono font-semibold text-foreground">{viewingUser}</span> — meal preferences from onboarding.</>
+            ) : (
+              "Your meal preferences from onboarding."
+            )}
+          </p>
         </div>
-      )}
+
+        {/* Session selector */}
+        {sessions.length > 0 && (
+          <div className="flex items-center gap-3">
+            <label htmlFor="session-select" className="whitespace-nowrap text-sm font-medium text-muted-foreground">Session</label>
+            <select
+              id="session-select"
+              value={selectedId ?? ""}
+              onChange={(e) => setSelectedId(e.target.value)}
+              className="h-10 rounded-xl border border-[#bcd6c8] bg-card px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ring dark:border-border"
+            >
+              {sessions.map((s, i) => (
+                <option key={s.onboarding_id} value={s.onboarding_id}>
+                  #{sessions.length - i} —{" "}
+                  {formatIST(s.created_at, {
+                    day: "numeric", month: "short", year: "numeric",
+                  })}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
 
       {prefLoading ? (
         <div className="space-y-2">
@@ -222,43 +224,43 @@ function PreferencesContent() {
         <>
           {/* Lifestyle details */}
           {details && (
-            <section className="space-y-3">
-              <h2 className="text-base font-semibold">Lifestyle Details</h2>
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-lg border p-4 text-sm">
+            <section className="space-y-2.5">
+              <h2 className="text-[17px] font-bold">Lifestyle Details</h2>
+              <dl className="grid grid-cols-2 overflow-hidden rounded-[18px] border bg-card md:grid-cols-3 xl:grid-cols-6 [&>div]:mb-[-1px] [&>div]:mr-[-1px]">
                 {details.dietary_type && (
-                  <div>
-                    <dt className="text-xs text-muted-foreground">Dietary Type</dt>
-                    <dd className="font-medium">{details.dietary_type}</dd>
+                  <div className="border-b border-r px-[18px] py-3.5">
+                    <dt className="text-[13px] text-muted-foreground">Dietary Type</dt>
+                    <dd className="text-lg font-bold">{details.dietary_type}</dd>
                   </div>
                 )}
                 {details.diet_restrictions && (
-                  <div>
-                    <dt className="text-xs text-muted-foreground">Diet Restrictions</dt>
-                    <dd className="font-medium">{details.diet_restrictions}</dd>
+                  <div className="border-b border-r px-[18px] py-3.5">
+                    <dt className="text-[13px] text-muted-foreground">Diet Restrictions</dt>
+                    <dd className="text-lg font-bold">{details.diet_restrictions}</dd>
                   </div>
                 )}
                 {details.step_count != null && (
-                  <div>
-                    <dt className="text-xs text-muted-foreground">Daily Steps</dt>
-                    <dd className="font-medium">{details.step_count.toLocaleString()}</dd>
+                  <div className="border-b border-r px-[18px] py-3.5">
+                    <dt className="text-[13px] text-muted-foreground">Daily Steps</dt>
+                    <dd className="text-lg font-bold">{details.step_count?.toLocaleString()}</dd>
                   </div>
                 )}
                 {details.breakfast_time && (
-                  <div>
-                    <dt className="text-xs text-muted-foreground">Breakfast Time</dt>
-                    <dd className="font-medium">{details.breakfast_time}</dd>
+                  <div className="border-b border-r px-[18px] py-3.5">
+                    <dt className="text-[13px] text-muted-foreground">Breakfast Time</dt>
+                    <dd className="text-lg font-bold">{details.breakfast_time}</dd>
                   </div>
                 )}
                 {details.lunch_time && (
-                  <div>
-                    <dt className="text-xs text-muted-foreground">Lunch Time</dt>
-                    <dd className="font-medium">{details.lunch_time}</dd>
+                  <div className="border-b border-r px-[18px] py-3.5">
+                    <dt className="text-[13px] text-muted-foreground">Lunch Time</dt>
+                    <dd className="text-lg font-bold">{details.lunch_time}</dd>
                   </div>
                 )}
                 {details.dinner_time && (
-                  <div>
-                    <dt className="text-xs text-muted-foreground">Dinner Time</dt>
-                    <dd className="font-medium">{details.dinner_time}</dd>
+                  <div className="border-b border-r px-[18px] py-3.5">
+                    <dt className="text-[13px] text-muted-foreground">Dinner Time</dt>
+                    <dd className="text-lg font-bold">{details.dinner_time}</dd>
                   </div>
                 )}
               </dl>
@@ -266,8 +268,8 @@ function PreferencesContent() {
           )}
 
           {/* Meal preferences */}
-          <section className="space-y-3">
-            <h2 className="text-base font-semibold">Meal Preferences</h2>
+          <section className="flex flex-1 flex-col gap-2.5">
+            <h2 className="text-[17px] font-bold">Meal Preferences</h2>
 
             {prefs.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center">
@@ -277,61 +279,40 @@ function PreferencesContent() {
                 </p>
               </div>
             ) : (
-              <>
-                <div className="flex gap-1 rounded-lg bg-muted p-1 w-fit">
-                  {MEAL_TIMES.map((mt) => {
-                    const count = prefs.filter((p) => p.meal_time === mt).length;
-                    return (
-                      <button
-                        key={mt}
-                        onClick={() => setActiveTab(mt)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                          activeTab === mt
-                            ? "bg-background text-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
+              <div className="grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                {MEAL_TIMES.map((mt) => {
+                  const rows = prefs.filter((p) => p.meal_time === mt);
+                  return (
+                    <div key={mt} className="panel">
+                      <h3 className="flex items-center gap-2.5 border-b bg-muted px-[18px] py-3 text-base font-bold">
                         {mt}
-                        {count > 0 && (
-                          <span className="ml-1.5 rounded-full bg-primary/15 text-primary px-1.5 py-0.5 text-[10px] font-semibold">
-                            {count}
-                          </span>
+                        {rows.length > 0 && (
+                          <span className="rounded-full bg-primary/10 px-2.5 text-[13px] font-bold">{rows.length}</span>
                         )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {tabPrefs.length === 0 ? (
-                  <div className="flex items-center justify-center rounded-xl border border-dashed py-10">
-                    <p className="text-sm text-muted-foreground">
-                      No {activeTab} preferences recorded.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {tabPrefs.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1.5"
-                      >
-                        <span className="text-sm font-medium">
-                          {(p.sub_category && subCatNames[p.sub_category]) ?? p.sub_category ?? p.dish_type ?? "—"}
-                        </span>
-                        {p.Reaction && (
-                          <span
-                            className={`text-xs font-semibold ${
-                              p.Reaction === "liked" ? "text-green-600" : "text-destructive"
-                            }`}
-                          >
-                            {p.Reaction}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
+                      </h3>
+                      {rows.length === 0 ? (
+                        <p className="px-[18px] py-4 text-sm text-muted-foreground">No {mt} preferences recorded.</p>
+                      ) : (
+                        <ul>
+                          {rows.map((p) => (
+                            <li key={p.id} className="flex min-h-[52px] items-center justify-between gap-3 border-b px-[18px] py-2 last:border-b-0">
+                              <span className="text-[15px] font-medium">
+                                {(p.sub_category && subCatNames[p.sub_category]) ?? p.sub_category ?? p.dish_type ?? "—"}
+                              </span>
+                              {p.Reaction && (
+                                <span className={`pill ${p.Reaction === "liked" ? "pill-ok" : "pill-bad"}`}>
+                                  {p.Reaction === "liked" ? <ThumbsUp className="h-3.5 w-3.5" /> : <ThumbsDown className="h-3.5 w-3.5" />}
+                                  {p.Reaction}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </section>
         </>

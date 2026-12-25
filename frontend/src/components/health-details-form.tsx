@@ -107,7 +107,7 @@ export function HealthDetailsForm({
         <div className="space-y-2">
           <label className="text-sm font-medium">Health Conditions</label>
           <p className="text-xs text-muted-foreground">Select any existing health conditions.</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {CO_MORBIDITIES.map((c) => (
               <label key={c} className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm cursor-pointer hover:bg-muted transition-colors">
                 <input

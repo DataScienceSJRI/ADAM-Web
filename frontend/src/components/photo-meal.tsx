@@ -57,32 +57,33 @@ export type PhotoMealDetail = {
 const shown = (value: number | null | undefined, digits = 0) => (value == null ? "—" : value.toFixed(digits));
 
 export function ParticipantMeal({ meal, error }: { meal: PhotoMealDetail | null; error: string | null }) {
-  if (error) return <p className="text-xs text-red-500">{error}</p>;
-  if (!meal) return <p className="text-xs text-muted-foreground">Loading…</p>;
+  if (error) return <p className="text-sm text-red-500">{error}</p>;
+  if (!meal) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const matches = new Map((meal.matches ?? []).map((m) => [m.item_id, m.recipe_code]));
 
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Participant&apos;s meal</p>
-        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Participant&apos;s meal</p>
+        <span className="flex items-center gap-1 text-xs text-muted-foreground">
           {meal.confirmed ? "Confirmed" : "Not confirmed yet"}
           <MealTicks status={meal.match_status} />
         </span>
       </div>
 
       {meal.no_food && (
-        <p className="rounded-xl border px-3.5 py-2.5 text-xs font-medium">
+        <p className="rounded-xl border px-3.5 py-2.5 text-sm font-medium">
           Marked as no food by study staff. Counts as 0 kcal.
         </p>
       )}
       {meal.reading?.status === "failed" && !meal.no_food && (
-        <p className="text-xs text-red-500">The photo could not be read. Enter the foods on the right.</p>
+        <p className="text-sm text-red-500">The photo could not be read. Enter the foods on the right.</p>
       )}
       {meal.items.length === 0 && meal.reading?.status !== "failed" && (
-        <p className="text-xs text-muted-foreground italic">No food listed.</p>
+        <p className="text-sm text-muted-foreground italic">No food listed.</p>
       )}
 
+      <div className="grid gap-3 xl:grid-cols-2">
       {meal.items.map((item) => {
         const said = item.model_index == null ? null : meal.reading?.items[item.model_index]?.name;
         const code = matches.get(item.item_id);
@@ -90,19 +91,19 @@ export function ParticipantMeal({ meal, error }: { meal: PhotoMealDetail | null;
         return (
           <div key={item.item_id} className={`rounded-xl border px-3.5 py-3 space-y-1 ${item.removed ? "opacity-50" : ""}`}>
             <div className="flex items-start justify-between gap-3">
-              <p className={`text-sm font-medium break-words ${item.removed ? "line-through" : ""}`}>{item.name}</p>
-              <p className="shrink-0 text-xs tabular-nums">
+              <p className={`text-[15px] font-medium break-words ${item.removed ? "line-through" : ""}`}>{item.name}</p>
+              <p className="shrink-0 text-sm tabular-nums">
                 {item.quantity ?? "—"} {item.unit ?? ""} · {shown(item.grams)} g
               </p>
             </div>
-            <p className="text-[11px] text-muted-foreground tabular-nums">
+            <p className="text-[13px] text-muted-foreground tabular-nums">
               {shown(item.kcal)} kcal · GI {shown(item.gi)} (estimate) · GL {shown(item.gl, 1)}
               {item.source !== "model" && ` · ${item.source}`}
               {item.removed && " · removed by participant"}
             </p>
-            {said && said !== item.name && <p className="text-[11px] text-muted-foreground">Model said: {said}</p>}
+            {said && said !== item.name && <p className="text-[13px] text-muted-foreground">Model said: {said}</p>}
             {code && (
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+              <p className="text-[13px] text-emerald-700 dark:text-emerald-400">
                 Matched: {recipe?.name ?? code}
                 {recipe?.gi != null && ` · study GI ${recipe.gi}`}
               </p>
@@ -110,8 +111,9 @@ export function ParticipantMeal({ meal, error }: { meal: PhotoMealDetail | null;
           </div>
         );
       })}
+      </div>
 
-      {meal.feedback && <p className="text-[11px] text-muted-foreground">Participant rated the reading: {meal.feedback}</p>}
+      {meal.feedback && <p className="text-[13px] text-muted-foreground">Participant rated the reading: {meal.feedback}</p>}
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function ReviewStep({
           </div>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-4">
             <div>
               <dt className="text-xs text-muted-foreground">Age</dt>
               <dd className="font-medium">{basicDetails.Age}</dd>
@@ -144,7 +144,7 @@ export function ReviewStep({
           </div>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-4">
             <div>
               <dt className="text-xs text-muted-foreground">Health Conditions</dt>
               <dd className="font-medium">

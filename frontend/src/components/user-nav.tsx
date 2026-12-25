@@ -15,7 +15,7 @@ import { LogOut, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 
-export function UserNav() {
+export function UserNav({ role }: { role?: string }) {
   const router = useRouter();
   const [user, setUser] = useState<SupabaseUser | null>(null);
 
@@ -37,16 +37,19 @@ export function UserNav() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button suppressHydrationWarning className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-sidebar-accent transition-colors">
-          <Avatar className="h-8 w-8">
+        <button suppressHydrationWarning className="flex min-w-0 cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted">
+          <Avatar className="h-9 w-9">
             <AvatarFallback className="text-xs">{initials}</AvatarFallback>
           </Avatar>
-          <div className="flex-1 min-w-0">
-            <p className="truncate font-medium text-sm">{email}</p>
+          <div className="hidden min-w-0 sm:block">
+            <p className="truncate text-sm font-medium">{email}</p>
+            {role && (
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{role}</p>
+            )}
           </div>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" className="w-56">
+      <DropdownMenuContent align="end" side={role ? "bottom" : "top"} className="w-56">
         <DropdownMenuLabel>
           <div className="flex items-center gap-2">
             <User className="h-4 w-4" />

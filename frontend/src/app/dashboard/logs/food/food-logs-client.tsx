@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import {
@@ -10,9 +10,10 @@ import {
   Minus,
   AlertTriangle,
   Trash2,
+  Search,
 } from "lucide-react";
-import { type MealImageReview } from "@/components/image-review-modal";
-import { formatIST } from "@/lib/utils";
+import { ImageReviewModal, type MealImageReview } from "@/components/image-review-modal";
+import { formatIST, resizedImageUrl } from "@/lib/utils";
 import { useReviewsMap } from "@/lib/use-reviews";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -84,11 +85,11 @@ type SlotStatus = "as_planned" | "modified" | "skipped" | "not_logged";
 
 const SLOTS = ["breakfast", "lunch", "dinner", "snacks"] as const;
 
-const SLOT_META: Record<string, { label: string; color: string; bg: string; dot: string }> = {
-  breakfast: { label: "Breakfast", color: "text-foreground", bg: "bg-muted/35", dot: "bg-muted-foreground/45" },
-  lunch:     { label: "Lunch",     color: "text-foreground", bg: "bg-muted/35", dot: "bg-muted-foreground/45" },
-  dinner:    { label: "Dinner",    color: "text-foreground", bg: "bg-muted/35", dot: "bg-muted-foreground/45" },
-  snacks:    { label: "Snacks",    color: "text-foreground", bg: "bg-muted/35", dot: "bg-muted-foreground/45" },
+const SLOT_META: Record<string, { label: string }> = {
+  breakfast: { label: "Breakfast" },
+  lunch: { label: "Lunch" },
+  dinner: { label: "Dinner" },
+  snacks: { label: "Snacks" },
 };
 
 function getPlanForSlot(plan: PlanItem[], date: string, slot: string): PlanItem[] {
@@ -154,26 +155,21 @@ function totalKcalLog(items: LogItem[]): number {
 
 function StatusBadge({ status }: { status: SlotStatus }) {
   const cfg = {
-    as_planned: { label: "As planned",  cls: "bg-emerald-100 text-emerald-700" },
-    modified:   { label: "Modified",    cls: "bg-amber-100 text-amber-700" },
-    skipped:    { label: "Skipped",     cls: "bg-red-100 text-red-700" },
-    not_logged: { label: "Not logged",  cls: "bg-muted text-muted-foreground" },
+    as_planned: { label: "As planned",  cls: "pill-ok" },
+    modified:   { label: "Modified",    cls: "pill-warn" },
+    skipped:    { label: "Skipped",     cls: "pill-bad" },
+    not_logged: { label: "Not logged",  cls: "pill-mut" },
   };
   const { label, cls } = cfg[status];
-  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cls}`}>{label}</span>;
+  return <span className={`pill ${cls}`}>{label}</span>;
 }
 
 function ComplianceBar({ pct, active = false }: { pct: number | null; active?: boolean }) {
   const value = pct ?? 0;
-  const color = active ? "bg-primary-foreground" : value >= 75 ? "bg-emerald-500" : value >= 50 ? "bg-amber-400" : "bg-red-400";
+  const color = active ? "bg-primary-foreground" : value >= 75 ? "bg-emerald-500" : value >= 50 ? "bg-amber-400" : "bg-red-500";
   return (
-    <div className="flex items-center gap-1.5 mt-1.5">
-      <div className={`flex-1 h-1 rounded-full overflow-hidden ${active ? "bg-primary-foreground/25" : "bg-muted"}`}>
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${value}%` }} />
-      </div>
-      <span className={`text-[10px] tabular-nums shrink-0 ${active ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-        {pct !== null ? `${pct}%` : "—"}
-      </span>
+    <div className={`h-1 flex-1 overflow-hidden rounded-full ${active ? "bg-primary-foreground/25" : "bg-muted"}`}>
+      <div className={`h-full rounded-full ${color}`} style={{ width: `${value}%` }} />
     </div>
   );
 }
@@ -398,12 +394,14 @@ function MealSlotCard({
   logItems,
   reviewsForSlot,
   onEdit,
+  onOpenReview,
 }: {
   slot: string;
   planItems: PlanItem[];
   logItems: LogItem[];
   reviewsForSlot: MealImageReview[];
   onEdit: () => void;
+  onOpenReview: () => void;
 }) {
   const meta = SLOT_META[slot] ?? SLOT_META.breakfast;
   const status = slotStatus(planItems, logItems);
@@ -413,60 +411,55 @@ function MealSlotCard({
   const firstReview = reviewsForSlot[0] ?? null;
   const reviewStatus = firstReview?.review_status;
   const isProcessing = firstReview?.tracked_foods_by_ai === "__processing__";
+  const photos = reviewsForSlot
+    .flatMap((r) => [r.pre_image_id, r.post_image_id])
+    .filter((url): url is string => Boolean(url));
 
   return (
-    <div className="rounded-xl border overflow-hidden">
+    <div className="panel">
       {/* Slot header */}
-      <div className={`flex items-center justify-between px-4 py-2.5 border-b ${meta.bg}`}>
-        <div className="flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
-          <span className={`text-sm font-semibold ${meta.color}`}>{meta.label}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge status={status} />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted px-[18px] py-2.5">
+        <span className="text-base font-bold">{meta.label}</span>
+        <div className="flex min-h-9 items-center gap-3">
           {firstReview && (
-            <span
-              title={`Image: ${isProcessing ? "processing" : (reviewStatus ?? "pending")}`}
-              className={`h-2 w-2 rounded-full shrink-0 ${
-                reviewStatus === "approved" ? "bg-emerald-500" :
-                reviewStatus === "rejected" ? "bg-red-400" :
-                isProcessing ? "bg-amber-400 animate-pulse" :
-                "bg-blue-400"
-              }`}
-            />
+            <span className="text-[13px] text-muted-foreground">
+              Image: {isProcessing ? "processing" : (reviewStatus ?? "pending")}
+            </span>
           )}
+          <StatusBadge status={status} />
           {logItems.length > 0 && (
             <button
               onClick={onEdit}
-              className="p-1 rounded-md hover:bg-white/60 transition-colors text-muted-foreground"
+              className="btn btn-line h-9 w-9 px-0"
               title="Edit log"
+              aria-label="Edit log"
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <Pencil className="h-4 w-4" />
             </button>
           )}
         </div>
       </div>
 
       {/* Two-column body */}
-      <div className="grid grid-cols-2 divide-x text-xs">
+      <div className="grid flex-1 grid-cols-2 divide-x text-sm">
 
         {/* Planned column */}
-        <div className="p-3 space-y-1.5 bg-muted/10">
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">Planned</p>
+        <div className="flex flex-col gap-2.5 bg-muted/30 px-[18px] py-3.5">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Planned</p>
           {planItems.length === 0 ? (
             <p className="text-muted-foreground italic">No plan for this slot</p>
           ) : (
             <>
               {planItems.map((p, i) => (
                 <div key={p.Pkey ?? i} className="flex items-baseline justify-between gap-2">
-                  <span className="text-foreground truncate">{p.Food_Name ?? "—"}</span>
+                  <span className="min-w-0 break-words">{p.Food_Name ?? "—"}</span>
                   <span className="text-muted-foreground shrink-0 tabular-nums">
                     {fmt(p.Food_Qty)} {p.R_desc ?? "srv"}
                   </span>
                 </div>
               ))}
               {planKcal > 0 && (
-                <p className="text-muted-foreground pt-1 border-t mt-1.5">
+                <p className="mt-auto border-t pt-2.5 font-bold">
                   {Math.round(planKcal)} kcal
                 </p>
               )}
@@ -475,8 +468,8 @@ function MealSlotCard({
         </div>
 
         {/* Logged column */}
-        <div className="p-3 space-y-1.5">
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-2">Logged</p>
+        <div className="flex flex-col gap-2.5 px-[18px] py-3.5">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Logged</p>
 
           {status === "not_logged" && (
             <div className="flex items-center gap-1.5 text-muted-foreground italic">
@@ -499,12 +492,9 @@ function MealSlotCard({
                 <span className="font-medium">Ate as planned</span>
               </div>
               {logItems[0]?.Time && (
-                <p className="text-muted-foreground text-[10px]">
+                <p className="text-[13px] text-muted-foreground">
                   at {logItems[0].Time.slice(0, 5)}
                 </p>
-              )}
-              {logKcal > 0 && (
-                <p className="text-muted-foreground">{Math.round(logKcal)} kcal</p>
               )}
             </>
           )}
@@ -512,10 +502,10 @@ function MealSlotCard({
           {status === "modified" && (
             <>
               {logItems.map((l, i) => (
-                <div key={l.ID} className="space-y-0.5">
+                <div key={l.ID} className="space-y-1">
                   {l.Food_Name && (
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-foreground truncate">{l.Food_Name}</span>
+                      <span className="min-w-0 break-words">{l.Food_Name}</span>
                       {l.Food_Qty && (
                         <span className="text-muted-foreground shrink-0 tabular-nums">
                           {fmt(l.Food_Qty)} {l.R_desc ?? "srv"}
@@ -529,10 +519,28 @@ function MealSlotCard({
                   {i < logItems.length - 1 && <div className="border-t my-1" />}
                 </div>
               ))}
-              {logKcal > 0 && (
-                <p className="text-muted-foreground pt-1 border-t mt-1.5">{Math.round(logKcal)} kcal</p>
-              )}
             </>
+          )}
+
+          {photos.length > 0 && (
+            <div className="flex gap-2">
+              {photos.map((url) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={onOpenReview}
+                  title="Open image review"
+                  className="min-w-0 max-w-[360px] flex-1 cursor-pointer overflow-hidden rounded-[10px] border"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={resizedImageUrl(url, 720) ?? undefined} alt={`${meta.label} photo`} loading="lazy" className="h-[170px] w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(status === "as_planned" || status === "modified") && logKcal > 0 && (
+            <p className="mt-auto border-t pt-2.5 font-bold">{Math.round(logKcal)} kcal</p>
           )}
         </div>
       </div>
@@ -574,10 +582,10 @@ function ParticipantRail({
   }, [participants, query]);
 
   return (
-    <aside className="flex max-h-[28rem] min-h-0 flex-col overflow-hidden rounded-2xl border bg-card/90 p-3 shadow-sm shadow-black/[0.03] lg:sticky lg:top-4 lg:h-[calc(100vh-8rem)] lg:max-h-none">
-      <div className="mb-3 shrink-0">
-        <p className="text-sm font-semibold">Participants</p>
-        <p className="text-xs text-muted-foreground">{participants.length} in food logs</p>
+    <aside className="panel max-h-[28rem] min-h-0 p-3 lg:sticky lg:top-0 lg:h-[calc(100vh-11rem)] lg:max-h-none">
+      <div className="mb-2.5 shrink-0 px-0.5">
+        <p className="text-base font-bold">Participants</p>
+        <p className="text-[13px] text-muted-foreground">{participants.length} in food logs</p>
       </div>
       {showCohortSwitch && (
         <div className="mb-3 inline-flex w-full shrink-0 rounded-xl border bg-background/60 p-1">
@@ -589,7 +597,7 @@ function ParticipantRail({
               key={item.key}
               type="button"
               onClick={() => onCohortChange(item.key)}
-              className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 cohortFilter === item.key
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -601,13 +609,16 @@ function ParticipantRail({
           ))}
         </div>
       )}
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search participant"
-        className="mb-3 h-9 w-full shrink-0 rounded-xl border bg-background/70 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/30"
-      />
+      <div className="relative mb-3 shrink-0">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search participant"
+          className="h-10 w-full rounded-xl border border-[#bcd6c8] bg-white pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/30 dark:border-border dark:bg-background"
+        />
+      </div>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
         {filtered.length === 0 && (
           <p className="rounded-xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">No participants found</p>
@@ -619,31 +630,25 @@ function ParticipantRail({
               key={p.user_id}
               type="button"
               onClick={() => onSelect(p.user_id)}
-              className={`w-full rounded-xl px-3 py-2.5 text-left transition-colors ${
+              className={`w-full cursor-pointer rounded-xl px-3 py-2 text-left transition-colors ${
                 active ? "bg-primary text-primary-foreground" : "hover:bg-muted"
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-mono text-xs font-semibold">{p.participant_id ?? p.user_id}</p>
-                  {p.display_name && (
-                    <p className={`truncate text-xs ${active ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                      {p.display_name}
-                    </p>
-                  )}
-                </div>
-                {p.compliance_pct !== null && (
-                  <p className={`shrink-0 text-xs font-semibold tabular-nums ${active ? "text-primary-foreground" : p.compliance_pct >= 75 ? "text-emerald-600" : p.compliance_pct >= 50 ? "text-amber-600" : "text-red-500"}`}>
-                    {p.compliance_pct}%
-                  </p>
+              <div className="flex items-baseline gap-2.5">
+                <span className="shrink-0 font-mono text-[13px] font-semibold">{p.participant_id ?? p.user_id}</span>
+                <span className="min-w-0 flex-1 truncate text-sm">{p.display_name}</span>
+                <span className={`shrink-0 text-sm font-bold tabular-nums ${active ? "" : p.compliance_pct === null ? "text-muted-foreground" : p.compliance_pct >= 75 ? "text-emerald-700 dark:text-emerald-400" : p.compliance_pct >= 50 ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400"}`}>
+                  {p.compliance_pct !== null ? `${p.compliance_pct}%` : "—"}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-2.5">
+                <ComplianceBar pct={p.compliance_pct} active={active} />
+                {p.last_logged_date && (
+                  <span className={`shrink-0 text-xs ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                    Last log {formatIST(p.last_logged_date, { day: "numeric", month: "short" })}
+                  </span>
                 )}
               </div>
-              <ComplianceBar pct={p.compliance_pct} active={active} />
-              {p.last_logged_date && (
-                <p className={`mt-1 text-[10px] ${active ? "text-primary-foreground/65" : "text-muted-foreground"}`}>
-                  Last log {formatIST(p.last_logged_date, { day: "numeric", month: "short" })}
-                </p>
-              )}
             </button>
           );
         })}
@@ -680,6 +685,7 @@ export function FoodLogsClient({
   const [loadingData, setLoadingData] = useState(false);
   const [dateIndex, setDateIndex] = useState(() => defaultDateIndex(initialParticipantData?.dates ?? []));
   const [editState, setEditState] = useState<EditState | null>(null);
+  const [reviewState, setReviewState] = useState<{ reviews: MealImageReview[]; slotLabel: string; dateLabel: string; participantId: string } | null>(null);
   const { map: fetchedReviewsMap } = useReviewsMap(selectedId);
   const reviewsMap = Object.keys(fetchedReviewsMap).length > 0 ? fetchedReviewsMap : initialReviewsMap;
   const [loadError] = useState(initialError);
@@ -799,10 +805,22 @@ export function FoodLogsClient({
         />
       )}
 
-      <div className="space-y-6">
+      {reviewState && (
+        <ImageReviewModal
+          reviews={reviewState.reviews}
+          slotLabel={reviewState.slotLabel}
+          dateLabel={reviewState.dateLabel}
+          participantId={reviewState.participantId}
+          token=""
+          onClose={() => setReviewState(null)}
+          onUpdated={() => {}}
+        />
+      )}
+
+      <div className="page">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Food Logs</h1>
-          <p className="text-muted-foreground text-sm">
+          <h1 className="page-title">Food Logs</h1>
+          <p className="page-sub">
             Dietary overview: plan vs actual intake for each participant.
           </p>
         </div>
@@ -820,7 +838,7 @@ export function FoodLogsClient({
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
+          <div className="grid flex-1 gap-5 lg:grid-cols-[302px_minmax(0,1fr)]">
             <ParticipantRail
               participants={visibleParticipants}
               selectedId={selectedId}
@@ -833,67 +851,73 @@ export function FoodLogsClient({
             />
 
             {/* ─── Main panel ─── */}
-            <div className="min-w-0 space-y-4">
+            <div className="flex min-w-0 flex-col gap-3">
               {selectedId && (
                 <>
-                  {/* Participant heading */}
-                  {participantData && (
-                    <div className="flex items-start justify-between gap-4 flex-wrap">
-                      <div>
-                        <p className="font-semibold">
-                          {participantData.participant.display_name ??
-                            participantData.participant.participant_id ??
-                            participantData.participant.user_id}
-                        </p>
-                        <p className="text-xs text-muted-foreground font-mono">
-                          {participantData.participant.participant_id ?? participantData.participant.user_id}
-                        </p>
+                  {/* Participant, date navigator, overall compliance */}
+                  <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
+                    <div>
+                      {participantData && (
+                        <>
+                          <p className="text-lg font-bold">
+                            {participantData.participant.display_name ??
+                              participantData.participant.participant_id ??
+                              participantData.participant.user_id}
+                          </p>
+                          <p className="font-mono text-[13px] text-muted-foreground">
+                            {participantData.participant.participant_id ?? participantData.participant.user_id}
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    {dates.length > 0 && currentDate ? (
+                      <div className="flex items-center justify-center gap-4">
+                        <button
+                          onClick={() => setDateIndex((i) => Math.min(dates.length - 1, i + 1))}
+                          disabled={dateIndex >= dates.length - 1}
+                          aria-label="Previous day"
+                          className="btn btn-line h-11 w-11 px-0 disabled:opacity-30"
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </button>
+                        <div className="min-w-56 text-center">
+                          <p className="text-base font-bold">
+                            {formatIST(currentDate, {
+                              weekday: "long", day: "numeric", month: "long", year: "numeric",
+                            })}
+                          </p>
+                          <p className="text-[13px] text-muted-foreground">
+                            {dateIndex + 1} of {dates.length} days · Week {isoWeek(currentDate)}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => setDateIndex((i) => Math.max(0, i - 1))}
+                          disabled={dateIndex === 0}
+                          aria-label="Next day"
+                          className="btn btn-line h-11 w-11 px-0 disabled:opacity-30"
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </button>
                       </div>
-                      {/* Overall compliance chip */}
-                      {participants.find((p) => p.user_id === selectedId) && (() => {
-                        const s = participants.find((p) => p.user_id === selectedId)!;
-                        return s.compliance_pct !== null ? (
-                          <div className="text-right">
-                            <p className="text-xs text-muted-foreground">Overall </p>
-                            <p className="text-xl font-bold tabular-nums">
-                              {s.compliance_pct}%
+                    ) : (
+                      <div />
+                    )}
+
+                    <div className="flex items-center justify-end gap-3">
+                      {participantData && (() => {
+                        const s = participants.find((p) => p.user_id === selectedId);
+                        return s && s.compliance_pct !== null ? (
+                          <>
+                            <p className="text-right text-[13px] leading-tight text-muted-foreground">
+                              Overall<br />{s.total_logged} meal slots logged
                             </p>
-                            <p className="text-[10px] text-muted-foreground">{s.total_logged} meal slots logged</p>
-                          </div>
+                            <p className="text-3xl font-bold tabular-nums">{s.compliance_pct}%</p>
+                          </>
                         ) : null;
                       })()}
                     </div>
-                  )}
-
-                  {/* Date navigator */}
-                  {dates.length > 0 && currentDate && (
-                    <div className="flex items-center justify-between rounded-xl border bg-muted/10 px-4 py-2.5">
-                      <button
-                        onClick={() => setDateIndex((i) => Math.min(dates.length - 1, i + 1))}
-                        disabled={dateIndex >= dates.length - 1}
-                        className="p-1 rounded-md hover:bg-muted transition-colors disabled:opacity-30"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <div className="text-center">
-                        <p className="text-sm font-semibold">
-                          {formatIST(currentDate, {
-                            weekday: "long", day: "numeric", month: "long", year: "numeric",
-                          })}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {dateIndex + 1} of {dates.length} days · Week {isoWeek(currentDate)}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setDateIndex((i) => Math.max(0, i - 1))}
-                        disabled={dateIndex === 0}
-                        className="p-1 rounded-md hover:bg-muted transition-colors disabled:opacity-30"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
+                  </div>
 
                   {/* Loading state */}
                   {detailLoading && (
@@ -916,7 +940,7 @@ export function FoodLogsClient({
 
                   {/* Meal slot cards for the day */}
                   {!detailLoading && currentDate && (
-                    <div className="space-y-3">
+                    <div className="grid flex-1 gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(max(440px,calc(50%-7px)),100%),1fr))]">
                       {daySlotData.map(({ slot, planItems, logItems }) => {
                         const reviewsForSlot = logItems
                           .map((l) => reviewsMap[l.ID])
@@ -931,12 +955,20 @@ export function FoodLogsClient({
                             onEdit={() =>
                               setEditState({ slot, date: currentDate, logs: logItems })
                             }
+                            onOpenReview={() =>
+                              setReviewState({
+                                reviews: reviewsForSlot,
+                                slotLabel: SLOT_META[slot]?.label ?? slot,
+                                dateLabel: formatIST(currentDate, { weekday: "long", day: "numeric", month: "long" }),
+                                participantId: participantData?.participant.participant_id ?? selectedId,
+                              })
+                            }
                           />
                         );
                       })}
 
                       {daySlotData.length === 0 && (
-                        <div className="flex items-center justify-center rounded-xl border border-dashed py-12">
+                        <div className="col-span-full flex items-center justify-center rounded-xl border border-dashed py-12">
                           <p className="text-sm text-muted-foreground">
                             No plan or logs for this date.
                           </p>

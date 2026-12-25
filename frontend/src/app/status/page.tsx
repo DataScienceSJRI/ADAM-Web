@@ -102,7 +102,7 @@ const MEAL_LABELS: Record<MealSlotKey, string> = {
   snacks: "Snacks",
 };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 8;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -392,24 +392,24 @@ function Pager({
 }) {
   return (
     <div className="flex items-center gap-2 shrink-0">
-      <span className="text-[11px] text-muted-foreground tabular-nums">
+      <span className="text-[13px] text-muted-foreground tabular-nums">
         {total === 0 ? "0" : `${pageStart + 1}–${pageStart + count}`} of {total}
       </span>
       <button
         onClick={onPrev}
         disabled={atStart}
-        className="p-1 rounded-md border bg-background hover:bg-muted transition-colors disabled:opacity-30 disabled:pointer-events-none"
+        className="btn btn-line h-[34px] w-[34px] px-0 hover:bg-muted transition-colors disabled:opacity-30 disabled:pointer-events-none"
         aria-label="Previous participants"
       >
-        <ChevronLeft className="h-3.5 w-3.5" />
+        <ChevronLeft className="h-4 w-4" />
       </button>
       <button
         onClick={onNext}
         disabled={atEnd}
-        className="p-1 rounded-md border bg-background hover:bg-muted transition-colors disabled:opacity-30 disabled:pointer-events-none"
+        className="btn btn-line h-[34px] w-[34px] px-0 hover:bg-muted transition-colors disabled:opacity-30 disabled:pointer-events-none"
         aria-label="Next participants"
       >
-        <ChevronRight className="h-3.5 w-3.5" />
+        <ChevronRight className="h-4 w-4" />
       </button>
     </div>
   );
@@ -429,13 +429,13 @@ function StatCard({
   tone?: string;
 }) {
   return (
-    <div className="rounded-xl border bg-card px-4 py-3 flex items-center gap-3">
-      <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 bg-muted ${tone ?? "text-foreground"}`}>
-        <Icon className="h-4.5 w-4.5" />
+    <div className="flex items-center gap-3.5 rounded-[18px] border bg-card px-4 py-3">
+      <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 bg-muted ${tone ?? "text-foreground"}`}>
+        <Icon className="h-5 w-5" />
       </div>
       <div className="min-w-0">
-        <p className={`text-lg font-semibold leading-tight ${tone ?? ""}`}>{value}</p>
-        <p className="text-[11px] text-muted-foreground truncate">{label}</p>
+        <p className={`text-[22px] font-bold leading-[26px] ${tone ?? ""}`}>{value}</p>
+        <p className="text-[13px] text-muted-foreground truncate">{label}</p>
       </div>
     </div>
   );
@@ -494,7 +494,7 @@ function MiniStrip({ points, dotClass, onExpand }: { points: StripPoint[]; dotCl
               <span
                 key={i}
                 title={pt.tooltip}
-                className={`h-4 w-4 rounded-[3px] shrink-0 flex items-center justify-center text-[8px] font-medium leading-none tabular-nums ${
+                className={`h-[15px] w-[15px] 2xl:h-[17px] 2xl:w-[17px] rounded-[4px] shrink-0 flex items-center justify-center text-[10px] font-medium leading-none tabular-nums ${
                   pt.pending
                     ? PENDING_REVIEW_DOT
                     : pt.level < 0
@@ -505,7 +505,7 @@ function MiniStrip({ points, dotClass, onExpand }: { points: StripPoint[]; dotCl
                 {parseUTCDate(pt.date).getUTCDate()}
               </span>
             ) : (
-              <span key={i} className="h-4 w-4 shrink-0" />
+              <span key={i} className="h-[15px] w-[15px] 2xl:h-[17px] 2xl:w-[17px] shrink-0" />
             )
           )}
         </div>
@@ -666,7 +666,7 @@ function MealComplianceTable({ participants }: { participants: ParticipantOvervi
   const [expandState, setExpandState] = useState<MealExpandState | null>(null);
 
   return (
-    <div className="rounded-xl border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-[20px] border bg-card">
       {expandState && (
         <ModalShell
           title={expandState.row.label}
@@ -680,8 +680,8 @@ function MealComplianceTable({ participants }: { participants: ParticipantOvervi
 
       <div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/20">
         <div>
-          <p className="text-sm font-semibold">Meal-Logging Compliance</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[17px] font-bold">Meal-Logging Compliance</p>
+          <p className="text-[13px] text-muted-foreground">
             Last 14 days per participant · Click a strip for the full history
           </p>
         </div>
@@ -696,39 +696,39 @@ function MealComplianceTable({ participants }: { participants: ParticipantOvervi
         />
       </div>
 
-      <div className="flex">
+      <div className="flex overflow-x-auto">
         {/* Sticky row-label column */}
         <div className="shrink-0 w-24 border-r bg-muted/10">
-          <div className="h-12 border-b" />
+          <div className="h-[68px] border-b" />
           {MEAL_LOGGING_ROWS.map((row) => (
-            <div key={row.key} className="h-12 flex items-center px-3 text-xs font-medium border-t">
+            <div key={row.key} className="h-12 flex items-center px-3 text-sm font-medium border-t">
               {row.label}
             </div>
           ))}
         </div>
 
         {/* Participant columns */}
-        <div className="flex-1 grid" style={{ gridTemplateColumns: `repeat(${visible.length || 1}, minmax(0, 1fr))` }}>
+        <div className="flex-1 grid" style={{ gridTemplateColumns: `repeat(${visible.length || 1}, minmax(120px, 1fr))` }}>
           {visible.map((p, i) => (
             <div key={p.user_id} className="border-r last:border-r-0">
               <div
                 title={p.display_name ?? p.participant_id ?? p.user_id}
-                className="min-h-12 flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1"
+                className="h-[68px] flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1"
               >
                 <span
                   title={p.display_name ?? p.participant_id ?? p.user_id}
-                  className="text-xs font-mono font-semibold"
+                  className="text-sm font-mono font-semibold"
                 >
                   {participantNumber(p, pager.pageStart + i)}
                 </span>
-                <span className="text-[10px] font-semibold tabular-nums whitespace-nowrap">
+                <span className="text-center text-[11px] font-semibold tabular-nums 2xl:text-[13px]">
                   <span className={complianceTone(p.compliance_pct)}>
                     {p.compliance_pct === null ? "—" : `${p.compliance_pct}%`}
                   </span>
                   <span className="text-emerald-600 dark:text-emerald-400 font-normal"> logged</span>
                 </span>
                 {p.worst_slot_logging && (
-                  <span className="text-[10px] font-semibold tabular-nums whitespace-nowrap">
+                  <span className="text-center text-[11px] font-semibold tabular-nums 2xl:text-[13px]">
                     <span className="text-emerald-700 dark:text-emerald-500 font-normal">worst </span>
                     <span className="text-muted-foreground font-normal capitalize">{p.worst_slot_logging}</span>
                     <span className="text-muted-foreground font-normal"> </span>
@@ -748,7 +748,7 @@ function MealComplianceTable({ participants }: { participants: ParticipantOvervi
         </div>
       </div>
 
-      <div className="flex items-center gap-4 px-4 py-2 border-t text-[10px] text-muted-foreground flex-wrap">
+      <div className="flex items-center gap-4 px-4 py-2 border-t text-xs text-muted-foreground flex-wrap">
         <span className="font-medium">Meals logged / day:</span>
         <span className="flex items-center gap-1">
           {MEAL_LEVEL_DOT.map((cls, i) => (
@@ -774,7 +774,7 @@ function GlTable({ participants }: { participants: ParticipantOverview[] }) {
   const [expandState, setExpandState] = useState<GlExpandState | null>(null);
 
   return (
-    <div className="rounded-xl border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-[20px] border bg-card">
       {expandState && (
         <ModalShell
           title={`${expandState.row.label} GL`}
@@ -788,11 +788,11 @@ function GlTable({ participants }: { participants: ParticipantOverview[] }) {
 
       <div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/20">
         <div>
-          <p className="text-sm font-semibold">Glycemic Load — Planned vs Actual</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[17px] font-bold">Glycemic Load — Planned vs Actual</p>
+          <p className="text-[13px] text-muted-foreground">
             Actual GL compared to planned per day · Click a strip for the full history
           </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-[13px] text-muted-foreground mt-0.5">
             * All values below are based on recorded meal slots only — slots that were never logged are excluded from the calculations.
           </p>
         </div>
@@ -807,33 +807,33 @@ function GlTable({ participants }: { participants: ParticipantOverview[] }) {
         />
       </div>
 
-      <div className="flex">
+      <div className="flex overflow-x-auto">
         <div className="shrink-0 w-24 border-r bg-muted/10">
-          <div className="h-16 border-b" />
+          <div className="h-[92px] border-b" />
           {MEAL_ROWS.map((row) => (
-            <div key={row.key} className="h-12 flex items-center px-3 text-xs font-medium border-t">
+            <div key={row.key} className="h-12 flex items-center px-3 text-sm font-medium border-t">
               {row.label}
             </div>
           ))}
         </div>
 
-        <div className="flex-1 grid" style={{ gridTemplateColumns: `repeat(${visible.length || 1}, minmax(0, 1fr))` }}>
+        <div className="flex-1 grid" style={{ gridTemplateColumns: `repeat(${visible.length || 1}, minmax(120px, 1fr))` }}>
           {visible.map((p, i) => (
             <div key={p.user_id} className="border-r last:border-r-0">
               <div
                 title={p.display_name ?? p.participant_id ?? p.user_id}
-                className="min-h-16 flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1.5"
+                className="h-[92px] flex flex-col items-center justify-center gap-0.5 border-b bg-muted/10 px-1 py-1.5"
               >
                 <span
                   title={p.display_name ?? p.participant_id ?? p.user_id}
-                  className="text-xs font-mono font-semibold"
+                  className="text-sm font-mono font-semibold"
                 >
                   {participantNumber(p, pager.pageStart + i)}
                 </span>
-                <span className="text-[10px] text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   avg {p.avg_gl_planned ?? "—"}/{p.avg_gl_actual ?? "—"}
                 </span>
-                <span className="text-[10px] font-semibold tabular-nums whitespace-nowrap">
+                <span className="text-center text-[11px] font-semibold tabular-nums 2xl:text-[13px]">
                   <span className="text-sky-600 dark:text-sky-400 font-normal">All </span>
                   <span className={complianceTone(p.gl_compliant_pct)}>
                     {p.gl_compliant_pct === null ? "—" : `${p.gl_compliant_pct}%`}
@@ -849,7 +849,7 @@ function GlTable({ participants }: { participants: ParticipantOverview[] }) {
                     </>
                   )}
                 </span>
-                <span className="text-[10px] font-semibold tabular-nums whitespace-nowrap">
+                <span className="text-center text-[11px] font-semibold tabular-nums 2xl:text-[13px]">
                   <span className="text-violet-600 dark:text-violet-400 font-normal">Known </span>
                   <span className={complianceTone(p.gl_compliant_known_pct)}>
                     {p.gl_compliant_known_pct === null ? "—" : `${p.gl_compliant_known_pct}%`}
@@ -876,7 +876,7 @@ function GlTable({ participants }: { participants: ParticipantOverview[] }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-4 px-4 py-2 border-t text-[10px] text-muted-foreground flex-wrap">
+      <div className="flex items-center gap-4 px-4 py-2 border-t text-xs text-muted-foreground flex-wrap">
         <span className="font-medium">Actual vs planned GL:</span>
         <span className="flex items-center gap-1">
           <span className={`inline-block h-2.5 w-2.5 rounded-[3px] ${GL_LEVEL_DOT[1]}`} /> at/under plan
@@ -912,15 +912,15 @@ function ContactButton({ onContact }: { onContact: () => Promise<"sent" | "no_de
     }
   }
 
-  if (state === "sent") return <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium shrink-0">Sent ✓</span>;
-  if (state === "no_device") return <span className="text-[11px] text-muted-foreground shrink-0">No device</span>;
-  if (state === "error") return <span className="text-[11px] text-rose-600 dark:text-rose-400 shrink-0">Failed</span>;
+  if (state === "sent") return <span className="text-[13px] text-emerald-600 dark:text-emerald-400 font-medium shrink-0">Sent ✓</span>;
+  if (state === "no_device") return <span className="text-[13px] text-muted-foreground shrink-0">No device</span>;
+  if (state === "error") return <span className="text-[13px] text-rose-600 dark:text-rose-400 shrink-0">Failed</span>;
 
   return (
     <button
       onClick={handleClick}
       disabled={state === "sending"}
-      className="flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md border bg-background hover:bg-muted transition-colors shrink-0 disabled:opacity-50"
+      className="btn btn-line hover:bg-muted transition-colors shrink-0 disabled:opacity-50"
     >
       <Send className="h-3 w-3" />
       {state === "sending" ? "Sending…" : "Contact"}
@@ -945,19 +945,19 @@ function MissedLogsPanel({ items, token }: { items: MissedLog[]; token: string }
   }
 
   return (
-    <div className="rounded-xl border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-[20px] border bg-card">
       <div className="px-4 py-2.5 border-b bg-muted/20">
-        <p className="text-sm font-semibold">Not Logged Today</p>
-        <p className="text-[11px] text-muted-foreground">Live · last 24 hours</p>
+        <p className="text-[17px] font-bold">Not Logged Today</p>
+        <p className="text-[13px] text-muted-foreground">Live · last 24 hours</p>
       </div>
       {items.length === 0 ? (
-        <p className="px-4 py-6 text-xs text-muted-foreground text-center">Everyone&apos;s up to date.</p>
+        <p className="px-4 py-6 text-sm text-muted-foreground text-center">Everyone&apos;s up to date.</p>
       ) : (
-        <div className="divide-y max-h-[420px] overflow-y-auto">
+        <div className="divide-y max-h-[490px] overflow-y-auto">
           {items.map((m) => (
             <div key={m.user_id} className="px-4 py-3 flex items-start gap-2">
               <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-xs leading-snug flex-1">
+              <p className="text-sm leading-snug flex-1">
                 <span className="font-semibold">{m.participant_id ?? m.display_name ?? m.user_id}</span> has not logged{" "}
                 {formatSlotList(m.missing_slots)} today.
               </p>
@@ -974,19 +974,19 @@ function MissedLogsPanel({ items, token }: { items: MissedLog[]; token: string }
 
 function PendingReviewsPanel({ items }: { items: PendingReview[] }) {
   return (
-    <div className="rounded-xl border bg-card overflow-hidden">
+    <div className="overflow-hidden rounded-[20px] border bg-card">
       <div className="px-4 py-2.5 border-b bg-muted/20">
-        <p className="text-sm font-semibold">Pending Image Reviews</p>
-        <p className="text-[11px] text-muted-foreground">Live · all pending</p>
+        <p className="text-[17px] font-bold">Pending Image Reviews</p>
+        <p className="text-[13px] text-muted-foreground">Live · all pending</p>
       </div>
       {items.length === 0 ? (
-        <p className="px-4 py-6 text-xs text-muted-foreground text-center">No pending reviews.</p>
+        <p className="px-4 py-6 text-sm text-muted-foreground text-center">No pending reviews.</p>
       ) : (
-        <div className="divide-y max-h-[420px] overflow-y-auto">
+        <div className="divide-y max-h-[490px] overflow-y-auto">
           {items.map((r) => (
             <div key={r.user_id} className="px-4 py-3 flex items-start gap-2">
               <ImageOff className="h-3.5 w-3.5 text-rose-500 shrink-0 mt-0.5" />
-              <p className="text-xs leading-snug flex-1">
+              <p className="text-sm leading-snug flex-1">
                 Logged image{r.pending_count > 1 ? `s (${r.pending_count})` : ""} for{" "}
                 <span className="font-semibold">{r.participant_id ?? r.display_name ?? r.user_id}</span> has not been
                 approved.{" "}
@@ -1177,7 +1177,7 @@ export default function StatusDashboardPage() {
   return (
     <div className="min-h-screen bg-background">
       <StatusNav active="compliance" />
-      <div className="max-w-7xl mx-auto px-6 py-10 space-y-6">
+      <div className="space-y-4 px-4 pb-6 pt-5 sm:px-8">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Compliance Dashboard</h1>
@@ -1188,13 +1188,13 @@ export default function StatusDashboardPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/status/developers"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="btn btn-line h-10 text-sm"
             >
               For developers
             </Link>
             {!loading && !error && participants.length > 0 && (
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input
                 type="text"
                 value={search}
@@ -1206,7 +1206,7 @@ export default function StatusDashboardPage() {
                   if (e.key === "Escape") setSearchFocused(false);
                 }}
                 placeholder="Search participants…"
-                className="pl-8 pr-3 py-1.5 text-sm rounded-md border bg-background w-56 focus:outline-none focus:ring-2 focus:ring-ring"
+                className="h-10 w-[300px] max-w-full rounded-xl border border-[#bcd6c8] bg-card pl-9 pr-3 text-sm dark:border-border focus:outline-none focus:ring-2 focus:ring-ring"
               />
               {searchFocused && search.trim() !== "" && (
                 <div className="absolute right-0 mt-1 w-72 rounded-lg border bg-card shadow-lg overflow-hidden z-40">
@@ -1257,13 +1257,13 @@ export default function StatusDashboardPage() {
         )}
 
         {!loading && !error && data && participants.length > 0 && (
-          <div className="flex flex-col lg:flex-row gap-6 items-start">
-            <div className="flex-1 min-w-0 space-y-6">
+          <div className="flex flex-col lg:flex-row gap-4 items-start xl:gap-5">
+            <div className="w-full flex-1 min-w-0 space-y-4">
               <SummaryCards summary={data.summary} />
               <MealComplianceTable participants={participants} />
               <GlTable participants={participants} />
             </div>
-            <div className="w-full lg:w-80 shrink-0 space-y-6">
+            <div className="w-full shrink-0 space-y-4 lg:w-72 2xl:w-80">
               <MissedLogsPanel items={data.missed_logs_today} token={DASHBOARD_PASSWORD} />
               <PendingReviewsPanel items={data.pending_reviews_24h} />
             </div>

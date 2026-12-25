@@ -33,7 +33,7 @@ export default async function DashboardLayout({
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-transparent">
       <DashboardHeader role={role} />
-      <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+      <main className="flex-1 overflow-y-auto px-4 pb-5 pt-[18px] sm:px-6 lg:px-8">{children}</main>
     </div>
   );
 }
