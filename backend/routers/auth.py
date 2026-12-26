@@ -6,6 +6,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from core.auth import get_current_user, oauth2_scheme
 from core.retry import call_with_retry
 from core.supabase import get_supabase, get_isolated_supabase
+from core.supabase_guard import refuse_production
 from models.schemas import LoginRequest, LoginResponse, RefreshRequest
 
 logger = logging.getLogger("backend.routers.auth")
@@ -71,7 +72,7 @@ def token(form: OAuth2PasswordRequestForm = Depends()):
 @router.post("/refresh", response_model=LoginResponse)
 def refresh(body: RefreshRequest):
     """Exchange a refresh token for a new access token."""
-    supabase_url = os.environ.get("SUPABASE_URL", "")
+    supabase_url = refuse_production(os.environ.get("SUPABASE_URL", ""))
     supabase_key = os.environ.get("SUPABASE_SERVICE_KEY", "") or os.environ.get("SUPABASE_KEY", "")
     try:
         res = call_with_retry(

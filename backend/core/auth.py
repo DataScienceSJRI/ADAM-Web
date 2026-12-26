@@ -9,6 +9,7 @@ from fastapi.security import OAuth2PasswordBearer
 from dotenv import load_dotenv
 
 from core.retry import call_with_retry
+from core.supabase_guard import refuse_production
 
 load_dotenv()
 
@@ -26,7 +27,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{_root_path}/api/v1/auth/token")
 
 @lru_cache(maxsize=1)
 def _jwks_client() -> PyJWKClient:
-    supabase_url = os.environ.get("SUPABASE_URL", "")
+    supabase_url = refuse_production(os.environ.get("SUPABASE_URL", ""))
     if not supabase_url:
         raise RuntimeError("SUPABASE_URL env var is not set")
     return PyJWKClient(f"{supabase_url}/auth/v1/.well-known/jwks.json")

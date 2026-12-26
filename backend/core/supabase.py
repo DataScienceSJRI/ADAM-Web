@@ -4,9 +4,11 @@ import threading
 import time
 from dotenv import load_dotenv
 
+from core.supabase_guard import refuse_production
+
 load_dotenv()
 
-_SUPABASE_URL = os.environ["SUPABASE_URL"]
+_SUPABASE_URL = refuse_production(os.environ["SUPABASE_URL"])
 _SUPABASE_KEY = os.environ["SUPABASE_SERVICE_KEY"]
 
 

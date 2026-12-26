@@ -70,7 +70,7 @@ def get_user_portion_answers(user_id: str) -> Optional[Dict[str, Any]]:
     Fetches the whole table and matches user_id client-side with
     whitespace stripped on both sides — observed live rows carry stray
     trailing newlines on text fields (including user_id itself, e.g.
-    "A002_NASIR\\n"), so a server-side .eq() would silently miss real
+    "TEST_ALPHA\\n"), so a server-side .eq() would silently miss real
     matches. This is a read-only call; it never writes to Supabase.
     """
     try:

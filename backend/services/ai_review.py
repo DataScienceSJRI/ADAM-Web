@@ -2,6 +2,8 @@ import logging
 import os
 from typing import Optional
 
+from core.supabase_guard import refuse_production
+
 logger = logging.getLogger("backend.services.ai_review")
 
 _PROMPT = (
@@ -41,6 +43,9 @@ def analyse_meal_images(pre_url: Optional[str], post_url: Optional[str]) -> str:
         ]
 
     try:
+        # The model downloads the photos itself, so check the links first.
+        refuse_production(pre_url)
+        refuse_production(post_url)
         client = OpenAI(api_key=api_key)
         resp = client.chat.completions.create(
             model="gpt-4o",

@@ -1,7 +1,10 @@
-"""Tests for services/portion_profile.py. Reads (never writes) the real
-Usual_Portion_Size_Answers Supabase table, so results for the "known
-user" cases depend on who has actually filled in the questionnaire —
-see the note on test_real_users_classify_as_expected. No LP model run."""
+"""Tests for services/portion_profile.py. The answers table is faked and every
+participant here is made up. No LP model run."""
+from types import SimpleNamespace
+
+import pytest
+
+import core.supabase
 from services.portion_profile import (
     classify_portion_class,
     get_taper_overrides_for_week,
@@ -12,21 +15,50 @@ from services.portion_profile import (
 )
 
 
+def _row(user_id, pieces, cups, created_at="2026-01-01T00:00:00"):
+    counts = {name: pieces for name in ("dosa", "idli", "chapati", "roti")}
+    bowls = {name: cups for name in (
+        "rice_cups", "millet_rice_cups", "khichdi_cups", "pongal_cups",
+        "upma_cups", "dal_sambar_curry_cups", "vegetable_side_dish_cups")}
+    return {"user_id": user_id, "created_at": created_at, **counts, **bowls}
+
+
+ROWS = [
+    _row("TEST_ALPHA", 2, "1 cup"),
+    _row("TEST_BRAVO\n", 4, "2 cups"),
+    _row("TEST_CHARLIE", 4, "2 cups", created_at="2026-01-01T00:00:00"),
+    _row("TEST_CHARLIE", 2, "1 cup", created_at="2026-02-01T00:00:00"),
+]
+
+
+@pytest.fixture(autouse=True)
+def answers_table(monkeypatch):
+    query = SimpleNamespace(execute=lambda: SimpleNamespace(data=ROWS))
+    client = SimpleNamespace(table=lambda name: SimpleNamespace(select=lambda *_: query))
+    monkeypatch.setattr(core.supabase, "get_supabase", lambda: client)
+
+
 def test_get_user_portion_answers_known_user():
-    answers = get_user_portion_answers("A001_MAHENDRA")
-    assert answers is not None
-    assert "Dosa (number)" in answers
-    assert "Dal/Sambar/Curry (cups)" in answers
+    answers = get_user_portion_answers("TEST_ALPHA")
+    assert answers["Dosa (number)"] == 2
+    assert answers["Dal/Sambar/Curry (cups)"] == "1 cup"
 
 
 def test_get_user_portion_answers_strips_whitespace_in_stored_user_id():
-    # Live rows have been observed with a stray trailing newline on
-    # user_id (e.g. "A002_NASIR\n") -- must still match on the clean id.
-    assert get_user_portion_answers("A002_NASIR") is not None
+    # Stored ids have been seen with a stray trailing newline.
+    assert get_user_portion_answers("TEST_BRAVO") is not None
 
 
 def test_get_user_portion_answers_unknown_user():
     assert get_user_portion_answers("NOT_A_REAL_USER") is None
+
+
+def test_get_user_portion_answers_when_the_table_cannot_be_read(monkeypatch):
+    def broken():
+        raise OSError("no database")
+
+    monkeypatch.setattr(core.supabase, "get_supabase", broken)
+    assert get_user_portion_answers("TEST_ALPHA") is None
 
 
 def test_get_user_portion_class_unknown_user_defaults_to_portion_1():
@@ -36,9 +68,14 @@ def test_get_user_portion_class_unknown_user_defaults_to_portion_1():
     assert get_user_portion_class("NOT_A_REAL_USER") == "Portion 1"
 
 
+def test_get_user_portion_class_from_the_latest_answers():
+    assert get_user_portion_class("TEST_ALPHA") == "Portion 3"
+    assert get_user_portion_class("TEST_BRAVO") == "Portion 1"
+    assert get_user_portion_class("TEST_CHARLIE") == "Portion 3"
+
+
 def test_bucket_to_value_accepts_live_form_not_eaten_phrasing():
-    # Regression test for the 2026-09-09 A006_RAJENDRA incident: the live
-    # onboarding form's actual copy is "Do not usually eat", not the
+    # Regression test (2026-09-09): the live onboarding form's actual copy is "Do not usually eat", not the
     # "Do not eat" bucket key this module originally guessed from the docx
     # -- classify_portion_class must not raise on it.
     answers = {
@@ -99,18 +136,3 @@ def test_get_taper_overrides_for_week_portion_1_steps_down_by_week():
     assert get_taper_overrides_for_week("Portion 1", 1) == PORTION_1_BOUNDS
     assert get_taper_overrides_for_week("Portion 1", 2) == PORTION_2_BOUNDS
     assert get_taper_overrides_for_week("Portion 1", 3) == {}
-
-
-def test_real_users_classify_as_expected():
-    # Snapshot of the real Usual_Portion_Size_Answers table as of
-    # 2026-09-08: only A001/A002 have answered so far. A003/A004 have no
-    # row yet and are expected to hit the Portion 1 fallback -- once they
-    # (or anyone new) answer for real, update this snapshot to match.
-    expected = {
-        "A001_MAHENDRA": "Portion 3",
-        "A002_NASIR": "Portion 1",
-        "A003_ANISH": "Portion 1",  # fallback: no answers on file yet
-        "A004_RAJAT": "Portion 1",  # fallback: no answers on file yet
-    }
-    for user_id, expected_class in expected.items():
-        assert get_user_portion_class(user_id) == expected_class

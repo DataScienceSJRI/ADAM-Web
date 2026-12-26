@@ -3,6 +3,8 @@ import os
 
 import httpx
 
+from core.supabase_guard import refuse_production
+
 logger = logging.getLogger("backend.services.food_id")
 
 
@@ -29,6 +31,7 @@ def _build_settings(vlm_backend: str | None = None):
 
 async def identify_image_from_url(image_url: str, vlm_backend: str | None = None) -> dict:
     """Download image bytes from a URL and run the food identification pipeline."""
+    refuse_production(image_url)
     try:
         from food_id_agent.orchestrator import run_pipeline
     except ImportError as exc:
