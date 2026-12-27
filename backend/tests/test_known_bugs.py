@@ -76,7 +76,7 @@ NO_DIET = {"diet_type": None}
 
 @pytest.mark.parametrize("code", [
     "660",
-    pytest.param("H012", marks=known("D1: the food code saved by the picker is not matched")),
+    "H012",
 ])
 def test_the_plan_leaves_out_what_the_participant_is_allergic_to(use, code):
     use(_pantry(code))

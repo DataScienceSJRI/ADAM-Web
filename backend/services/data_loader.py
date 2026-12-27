@@ -9,7 +9,7 @@ import pandas as pd
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
 from core.supabase import get_supabase, fetch_all_rows
-from services.food_rules import FilterError, allergy_codes_in
+from services.food_rules import FilterError, allergy_codes_in, recipes_with_allergens
 
 logger = logging.getLogger("backend.data_loader")
 
@@ -540,10 +540,8 @@ def load_data_from_supabase(user_id: str, profile: Optional[dict] = None, onboar
     _drop_recipes(ds, disliked_codes)
 
     # Exclude recipes built from an ingredient the user is allergic to, per
-    # BE_Preference_onboarding_details.health_details.allergy_food_codes (a list
-    # of ingredient codes matching Recipes_ingredient.Ing_Id). Same hard-exclude
-    # shape as the disliked-recipe filter above — allergen recipes should never
-    # reach personalization scoring.
+    # BE_Preference_onboarding_details.health_details.allergy_food_codes. See
+    # services/food_rules.py for how a chosen food code is matched and widened.
     health_filters: dict = {"user_id": user_id}
     if onboarding_id:
         health_filters["onboarding_id"] = onboarding_id
@@ -552,18 +550,13 @@ def load_data_from_supabase(user_id: str, profile: Optional[dict] = None, onboar
         allergy_codes = allergy_codes_in(health_rows["health_details"].dropna())
         if allergy_codes:
             try:
-                ing_resp = (
-                    get_supabase()
-                    .table("Recipes_ingredient")
-                    .select("Recipe_Code, Ing_Id")
-                    .in_("Ing_Id", list(allergy_codes))
-                    .execute()
-                )
+                allergy_recipe_codes = recipes_with_allergens(
+                    get_supabase(), allergy_codes, ds.get("recipe_ingredients"))
+            except FilterError:
+                raise
             except Exception as exc:
                 raise FilterError("The allergy filter could not be applied.") from exc
-            _drop_recipes(ds, {
-                str(r["Recipe_Code"]).strip().upper() for r in (ing_resp.data or []) if r.get("Recipe_Code")
-            })
+            _drop_recipes(ds, allergy_recipe_codes)
 
     # Collect liked recipes (same two sources) so run() can force them into the
     # LP's candidate pool even if they didn't score high enough naturally.

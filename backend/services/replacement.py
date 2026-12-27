@@ -7,8 +7,8 @@ from models.schemas import (
     MealSlot, OnDemandReplacementResponse, RecipeWithQty, ReplacementsResponse, SLOT_TO_TIMINGS,
     SwapAlternative, SwapItem, SwapResponse,
 )
-from services.data_loader import _fetch_main_code, get_recipes_excluded_by_nonveg_types
-from services.food_rules import allergy_codes_in
+from services.data_loader import _fetch_cached, _fetch_main_code, get_recipes_excluded_by_nonveg_types
+from services.food_rules import allergy_codes_in, recipes_with_allergens
 from services.profile_builder import build_profile
 from services.swap_rules import (
     MAX_DISHES, MESSAGES, Budget, Dish, allergy_message, already_in_meal_message,
@@ -105,8 +105,7 @@ def _fetch_excluded_recipe_codes(sb, user_id: str) -> set[str]:
       Recommendation rows where Reaction or Combo_Reaction == "dislike"
       (Food_Name_desc is the recipe code column there).
     - Allergens: BE_Preference_onboarding_details.health_details
-      .allergy_food_codes (ingredient codes), mapped to recipes via
-      Recipes_ingredient.Ing_Id -> Recipe_Code.
+      .allergy_food_codes, mapped to recipes by services/food_rules.py.
     """
     excluded: set[str] = set()
 
@@ -146,13 +145,7 @@ def _fetch_allergen_codes(sb, user_id: str) -> set[str]:
     allergy_codes = allergy_codes_in(row.get("health_details") for row in health_rows)
     if not allergy_codes:
         return set()
-    ing_rows = fetch_all_rows(lambda: (
-        sb.table("Recipes_ingredient")
-        .select("Recipe_Code, Ing_Id")
-        .in_("Ing_Id", list(allergy_codes))
-        .order("Recipe_Code")
-    ))
-    return {str(r["Recipe_Code"]).strip().upper() for r in ing_rows if r.get("Recipe_Code")}
+    return recipes_with_allergens(sb, allergy_codes, _fetch_cached("Recipes_ingredient"))
 
 
 def _fetch_preferred_subcategory_codes(sb, user_id: str) -> Optional[set[str]]:

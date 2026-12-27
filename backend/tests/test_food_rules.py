@@ -7,8 +7,8 @@ import pytest
 
 from models.schemas import GeneratePlanRequest
 from routers.plan import _run_plan_background
-from services import data_loader
-from services.food_rules import FilterError
+from services import data_loader, replacement
+from services.food_rules import FAMILIES, FilterError, families_of
 from services.plan_retry_sweep import _is_failed_status
 from services.profile_builder import build_profile
 from tests.fake_db import FakeDB
@@ -78,6 +78,58 @@ def served(db, use_db):
     return set(data_loader.load_data_from_supabase("u", profile, onboarding_id="o")["recipes"]["Recipe_Code"])
 
 
+# -- allergies ---------------------------------------------------------------
+
+@pytest.mark.parametrize("code,left_out", [
+    ("H012", {"PEANUT_CHUTNEY", "GROUNDNUT_UPMA", "PB_TOAST"}),
+    ("A019", {"CHAPATHI", "RAVA_IDLI", "PB_TOAST"}),                       # not ragi or rice
+    ("L002", {"CURD_RICE", "PANEER_CURRY", "GHEE_ROAST", "TIKKA"}),        # not coconut milk or peanut butter
+    ("M001", {"EGG_CURRY"}),                                               # not eggplant
+    ("Q007", {"PRAWN_FRY"}),                                               # a code no recipe uses
+    ("P001", {"FISH_CURRY"}),                                              # a fish with no "fish" in its name
+    ("D004", {"KARELA_FRY"}),                                              # another variety of the same food
+    ("a019", {"CHAPATHI", "RAVA_IDLI", "PB_TOAST"}),
+], ids=["peanut", "wheat", "milk", "egg", "prawn", "fish", "bitter-gourd", "lower-case"])
+def test_an_allergy_covers_every_form_of_the_food(use_db, code, left_out):
+    db = pantry(allergy=[code])
+    assert ALL - served(db, use_db) == left_out
+    assert replacement._fetch_allergen_codes(db, "u") == left_out          # swaps agree with plans
+
+
+def test_an_old_ingredient_id_still_counts(use_db):
+    assert ALL - served(pantry(allergy=["100"]), use_db) == {"PEANUT_CHUTNEY"}
+
+
+def test_several_allergies_add_up(use_db):
+    left = ALL - served(pantry(allergy=["M001", "Q007"]), use_db)
+    assert left == {"EGG_CURRY", "PRAWN_FRY"}
+
+
+def test_health_details_saved_as_text_are_still_read(use_db):
+    db = pantry(health='{"allergy_food_codes": ["M001"]}')
+    assert ALL - served(db, use_db) == {"EGG_CURRY"}
+
+
+@pytest.mark.parametrize("name,families", [
+    ("Egg, poultry, whole, raw", {"egg"}),                    # not chicken
+    ("Cookies, peanut butter, commercially prepared", {"peanut"}),   # not dairy
+    ("Milk, goat", {"milk"}),                                 # not goat meat
+    ("Coconut, kernel, fresh (Cocos nucifera)", {"coconut"}),
+    ("Nuts, cashew nuts, dry roasted", {"cashew"}),
+    ("Soup, chunky beef, canned", {"beef"}),
+    ("Goat, shoulder", {"mutton"}),
+    ("Brinjal (Solanum melongena)", set()),
+    ("Eggplant, raw", set()),
+])
+def test_a_chosen_food_is_put_in_the_right_family(name, families):
+    assert families_of({name}) == families
+
+
+def test_a_food_code_nobody_knows_stops_the_plan(use_db):
+    with pytest.raises(FilterError, match="ZZZ9"):
+        served(pantry(allergy=["ZZZ9"]), use_db)
+
+
 # -- filters that cannot run ---------------------------------------------------
 
 @pytest.mark.parametrize("table,setup", [
@@ -85,6 +137,7 @@ def served(db, use_db):
     ("Recommendation", {}),
     ("BE_Preference_onboarding_details", {}),
     ("Recipes_ingredient", {"allergy": ["M001"]}),
+    ("IFCT_USDA", {"allergy": ["M001"]}),
     ("RecipeTagging", {"diet": "Veg"}),
     ("Nonveg_Options", {"diet": "Non Veg", "meats": ["Fish"]}),
     ("Recipes_ingredient", {"diet": "Non Veg", "meats": ["Fish"]}),
@@ -114,3 +167,24 @@ def test_a_stopped_plan_is_reported_and_nothing_is_saved(use_db, tmp_path, monke
     assert status.startswith("error") and "Recipes_LU" in status, status
     assert _is_failed_status(status)            # so the retry sweep picks it up
     assert not db.tables.get("Recommendation")
+
+
+# -- look-alikes -----------------------------------------------------------------
+
+@pytest.mark.parametrize("family,text,expected", [
+    ("peanut", "mixed nuts, without peanuts, unsalted", False),
+    ("peanut", "mixed nuts, with peanuts, salted", True),
+    ("wheat", "bread, gluten-free, white, made with rice flour", False),
+    ("wheat", "bread, white, commercially prepared", True),
+    ("wheat", "rice rava", False),
+    ("wheat", "chiroti rava", True),
+    ("wheat", "buckwheat flour", False),
+    ("milk", "coconut milk", False),
+    ("milk", "soybean, curd cheese", False),
+    ("milk", "salad with curd", True),
+    ("egg", "egg plant, raw", False),
+    ("egg", "salad dressing, mayonnaise, regular", True),
+    ("shellfish", "oyster mushrooms", False),
+])
+def test_look_alike_ingredients(family, text, expected):
+    assert FAMILIES[family].found_in(text) is expected
