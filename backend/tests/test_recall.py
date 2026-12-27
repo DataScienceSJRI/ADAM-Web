@@ -203,19 +203,20 @@ class TestGetRecall:
             client.get(BASE, params={"meal_slot": "lunch"})
         sb.eq.assert_any_call("meal_slot", "lunch")
 
-    def test_default_pagination_range(self, client):
-        sb = _sb(data=[], count=0)
-        with patch("routers.recall.get_supabase", return_value=sb):
-            client.get(BASE)
-        # offset=0, limit=20 → range(0, 19)
-        sb.range.assert_called_once_with(0, 19)
+    # Every row is fetched and sorted here (by date, then meal), then cut into pages.
+    ROWS = [{"ID": str(n), "Date": f"2026-05-{n:02d}", "meal_slot": "lunch"} for n in range(1, 26)]
 
-    def test_custom_pagination_range(self, client):
-        sb = _sb(data=[], count=0)
-        with patch("routers.recall.get_supabase", return_value=sb):
-            client.get(BASE, params={"offset": 10, "limit": 5})
-        # offset=10, limit=5 → range(10, 14)
-        sb.range.assert_called_once_with(10, 14)
+    def test_default_page_is_the_twenty_newest(self, client):
+        with patch("routers.recall.get_supabase", return_value=_sb(data=self.ROWS)):
+            body = client.get(BASE).json()
+        assert [i["id"] for i in body["items"]] == [str(n) for n in range(25, 5, -1)]
+        assert body["total"] == 25
+
+    def test_offset_and_limit_cut_the_sorted_list(self, client):
+        with patch("routers.recall.get_supabase", return_value=_sb(data=self.ROWS)):
+            body = client.get(BASE, params={"offset": 10, "limit": 5}).json()
+        assert [i["id"] for i in body["items"]] == ["15", "14", "13", "12", "11"]
+        assert body["total"] == 25
 
     def test_limit_out_of_bounds_returns_422(self, client):
         r = client.get(BASE, params={"limit": 200})
@@ -230,6 +231,13 @@ class TestGetRecall:
 
 class TestPutRecall:
     _ID = "recall-xyz"
+
+    @pytest.fixture(autouse=True)
+    def _no_recipe_behind_the_entry(self):
+        """A new quantity recalculates energy and GL from the recipe; there is none here."""
+        with patch("routers.recall.compute_energy_for_quantity", return_value=None), \
+             patch("routers.recall.compute_gl_for_quantity", return_value=None):
+            yield
 
     def test_update_notes_returns_ok(self, client):
         sb = _sb(data=[{"ID": self._ID}])

@@ -57,7 +57,9 @@ class TestScheduleNextWeekJob:
         # Day 6 of a plan starting 2026-07-12 is 2026-07-17; 21:00 IST == 15:30 UTC
         assert trigger_at_utc == datetime(2026, 7, 17, 15, 30, tzinfo=timezone.utc)
 
-        sb.update.assert_called_once_with({"next_plan_job_id": "job-abc"})
+        sb.update.assert_called_once_with(
+            {"next_plan_job_id": "job-abc", "next_plan_at": "2026-07-17T21:00:00+05:30"}
+        )
 
     def test_cancels_previous_scheduled_job_before_scheduling_new_one(self):
         sb = _sb(data=[{"next_plan_job_id": "old-job-1"}])
@@ -83,9 +85,23 @@ class TestScheduleNextWeekJob:
 # ─── services.plan_worker.run_auto_next_week_job ──────────────────────────────
 
 class TestRunAutoNextWeekJob:
+    @pytest.fixture(autouse=True)
+    def gets_plans(self):
+        with patch("core.roles.gets_plans", return_value=True) as allowed:
+            yield allowed
+
+    def test_nothing_happens_for_someone_who_gets_no_plans(self, gets_plans):
+        gets_plans.return_value = False
+        with patch("services.notify.notify") as mock_notify, \
+             patch("routers.plan._run_plan_background") as mock_run:
+            run_auto_next_week_job("user-1", "ob-1", week_no=2, start_date_iso="2026-07-19")
+
+        mock_notify.assert_not_called()
+        mock_run.assert_not_called()
+
     def test_sends_notice_then_delegates_to_run_plan_background(self):
         profile = {"age_group_col": "Women_moderate"}
-        with patch("services.push.send_push") as mock_push, \
+        with patch("services.notify.notify") as mock_push, \
              patch("services.profile_builder.build_profile", return_value=profile) as mock_build, \
              patch("routers.plan._run_plan_background") as mock_run:
             run_auto_next_week_job("user-1", "ob-1", week_no=2, start_date_iso="2026-07-19")
@@ -106,7 +122,7 @@ class TestRunAutoNextWeekJob:
         assert run_kwargs["start_date"] == date(2026, 7, 19)
 
     def test_skips_generation_but_still_notifies_when_profile_missing(self):
-        with patch("services.push.send_push") as mock_push, \
+        with patch("services.notify.notify") as mock_push, \
              patch("services.profile_builder.build_profile", return_value=None), \
              patch("routers.plan._run_plan_background") as mock_run:
             run_auto_next_week_job("user-1", "ob-1", week_no=2, start_date_iso="2026-07-19")
