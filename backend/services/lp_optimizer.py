@@ -528,7 +528,10 @@ def run_lp(
             candidates['Sugar_per_serving_g'] = 0.0
 
         if 'Ingredients' in rig_df.columns:
-            mask_salt = rig_df['Ingredients'].astype(str).str.contains(r"\bSalt\b", case=False, na=False)
+            # "butter, without salt" and "tomatoes, no salt added" are not salt
+            names = rig_df['Ingredients'].astype(str).str.replace(
+                r"\b(?:without|no) (?:added )?salt\b", " ", case=False, regex=True)
+            mask_salt = names.str.contains(r"\bSalt\b", case=False, na=False)
             salt_series = (
                 rig_df.loc[mask_salt]
                 .groupby('Recipe_Code', dropna=False)['Ing_raw_amounts_g']

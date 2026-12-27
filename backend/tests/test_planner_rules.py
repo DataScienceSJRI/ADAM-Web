@@ -64,8 +64,10 @@ def test_a_side_is_not_served_without_its_main():
 
 @pytest.mark.parametrize("ingredient", [
     "butter, unsalted",
-    pytest.param("butter, without salt", marks=pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="E3: 'without salt' is counted as salt")),
+    "butter, without salt",
+    "enriched, without added salt",
+    "dry roasted, without salt added",
+    "beets, canned, no salt added",
 ])
 def test_only_salt_counts_as_salt(ingredient):
     # Two lunches that differ by a little GL, so a false salt penalty on the first flips the choice.
@@ -81,6 +83,22 @@ def test_only_salt_counts_as_salt(ingredient):
         return menu[menu["Meal_Time"] == "Lunch"]["Recipe_Code"].value_counts().to_dict()
 
     assert lunches(ingredient) == lunches("butter")
+
+
+@pytest.mark.parametrize("ingredient", ["salt", "butter, plain, with salt added", "black salt (kala namak)"])
+def test_salt_is_still_counted(ingredient):
+    dishes = [d for d in menu_of_dishes() if d["Recipe_Code"] not in ("L1", "L2", "L3")]
+    dishes += [dish("L1", "Lunch", gl=20.0), dish("L9", "Lunch", gl=24.0)]
+    for d in dishes[-2:]:
+        d["Recipe_Category"] = "L1A"
+
+    def lunches(name):
+        ingredients = pd.DataFrame([
+            {"Recipe_Code": "L1", "Ingredients": name, "Ing_raw_amounts_g": 20.0, "Food_Group": "fats"}])
+        menu = solve(dishes, ingredients)
+        return menu[menu["Meal_Time"] == "Lunch"]["Recipe_Code"].value_counts().to_dict()
+
+    assert lunches(ingredient) != lunches("butter")        # 20 g of it is well over the limit
 
 
 def plan_for_rice_with_a_vegetable_side(tmp_path, monkeypatch):
