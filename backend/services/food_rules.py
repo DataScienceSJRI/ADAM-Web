@@ -142,6 +142,10 @@ FAMILIES: dict[str, _Family] = {
 # A food that is both ("milk, goat") is the dairy kind, not the meat.
 _NOT_THE_MEAT = re.compile(r"\b(?:milk|cheese|curd)\b")
 
+# A vegan is also a vegetarian; these are what the vegetarian flag lets through.
+VEGAN_EXCLUDES = ("milk", "egg")
+_HONEY_GELATIN = _Family(r"honey|gelatins?", r"(?!x)x", (r"honey ?dew(?: melon)?",))
+
 # Words that name a shelf rather than a food ("Spices, cinnamon" is cinnamon).
 _SHELF_WORDS = frozenset({
     "babyfood", "baby food", "beverages", "bread", "cake", "candies", "cereals", "cookies", "crackers",
@@ -217,6 +221,12 @@ def _codes_with(ingredients: pd.DataFrame, families: list[_Family], patterns: li
     if groups and "Food_Group" in ingredients.columns:
         found.update(_upper(ingredients.loc[ingredients["Food_Group"].isin(groups), "Recipe_Code"]))
     return found
+
+
+def recipes_not_vegan(ingredients: pd.DataFrame) -> set[str]:
+    """Recipes with dairy, egg, honey or gelatin in them."""
+    _require_ingredients(ingredients)
+    return _codes_with(ingredients, [FAMILIES[k] for k in VEGAN_EXCLUDES] + [_HONEY_GELATIN], [])
 
 
 def recipes_with_allergens(sb, allergy_codes: set[str], ingredients: pd.DataFrame) -> set[str]:

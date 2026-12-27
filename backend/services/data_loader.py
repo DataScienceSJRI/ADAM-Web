@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
 from core.supabase import get_supabase, fetch_all_rows
 from services.food_rules import (
-    FilterError, allergy_codes_in, check_diet_type, recipes_with_allergens,
+    FilterError, allergy_codes_in, check_diet_type, recipes_not_vegan, recipes_with_allergens,
 )
 
 logger = logging.getLogger("backend.data_loader")
@@ -312,6 +312,8 @@ def _apply_diet_filter(ds: dict, profile: dict) -> None:
     ds["recipe_tag"] = rt[mask].copy()
     allowed = ds["recipe_tag"]["Recipe_Code"].astype(str).str.strip().str.upper().unique()
     ds["recipes"] = recipes[recipes["Recipe_Code"].astype(str).str.strip().str.upper().isin(allowed)].copy()
+    if diet == "vegan":
+        _drop_recipes(ds, recipes_not_vegan(ds.get("recipe_ingredients")))
     if ds["recipes"].empty or ds["recipe_tag"].empty:
         raise FilterError(f"No recipe fits the {diet} diet, so no plan can be built.")
 

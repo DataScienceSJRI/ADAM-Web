@@ -8,7 +8,7 @@ from models.schemas import (
     SwapAlternative, SwapItem, SwapResponse,
 )
 from services.data_loader import _fetch_cached, _fetch_main_code, get_recipes_excluded_by_nonveg_types
-from services.food_rules import allergy_codes_in, recipes_with_allergens
+from services.food_rules import allergy_codes_in, recipes_not_vegan, recipes_with_allergens
 from services.profile_builder import build_profile
 from services.swap_rules import (
     MAX_DISHES, MESSAGES, Budget, Dish, allergy_message, already_in_meal_message,
@@ -57,7 +57,7 @@ def _fetch_diet_allowed_codes(sb, diet_type: Optional[str]) -> Optional[set[str]
     Recipe codes allowed under the user's dietary_type preference — same
     columns/logic as services/data_loader.py's live filter (what the main
     plan-generation pipeline uses), reading RecipeTagging's 1/0
-    "Vegetarian"/"Ovo-vegetarian" columns.
+    "Vegetarian"/"Ovo-vegetarian" columns, less dairy and egg for vegans.
     "non-veg" and no diet_type mean no filtering, signalled by returning None.
     A diet word nobody knows allows nothing (empty set).
     """
@@ -98,6 +98,8 @@ def _fetch_diet_allowed_codes(sb, diet_type: Optional[str]) -> Optional[set[str]
             ok = veg == 1
         if ok:
             allowed.add(str(code).strip().upper())
+    if diet == "vegan":
+        allowed -= recipes_not_vegan(_fetch_cached("Recipes_ingredient"))
     return allowed
 
 

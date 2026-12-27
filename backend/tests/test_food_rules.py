@@ -139,6 +139,7 @@ def test_a_food_code_nobody_knows_stops_the_plan(use_db):
     ("Recipes_ingredient", {"allergy": ["M001"]}),
     ("IFCT_USDA", {"allergy": ["M001"]}),
     ("RecipeTagging", {"diet": "Veg"}),
+    ("Recipes_ingredient", {"diet": "Vegan"}),
     ("Nonveg_Options", {"diet": "Non Veg", "meats": ["Fish"]}),
     ("Recipes_ingredient", {"diet": "Non Veg", "meats": ["Fish"]}),
 ])
@@ -198,12 +199,14 @@ def test_an_unknown_diet_word_is_refused_everywhere(use_db):
     assert replacement._fetch_diet_allowed_codes(db, "jain") == set()
 
 
+DAIRY_EGG_HONEY = {"CURD_RICE", "PANEER_CURRY", "GHEE_ROAST", "TIKKA", "EGG_CURRY", "HONEY_FRUIT"}
 MEAT_FISH = {"PRAWN_FRY", "FISH_CURRY", "CHICKEN"}
 
 
 @pytest.mark.parametrize("word,left_out", [
     ("Veg", MEAT_FISH | {"EGG_CURRY"}),
     ("Eggtarian", MEAT_FISH),
+    ("Vegan", MEAT_FISH | DAIRY_EGG_HONEY),
 ])
 def test_each_diet_serves_only_what_it_allows(use_db, word, left_out):
     db = pantry(diet=word)

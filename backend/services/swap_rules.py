@@ -164,7 +164,7 @@ def diet_message(names: list[str], diet_type: str) -> str:
     subject = _join(names)
     if diet_type in ("veg", "vegan"):
         diet = "vegan" if diet_type == "vegan" else "vegetarian"
-        return f"{subject} {'are' if many else 'is'} not vegetarian. Your diet is set to {diet}."
+        return f"{subject} {'are' if many else 'is'} not {diet}. Your diet is set to {diet}."
     has = "have" if many else "has"
     if diet_type in ("egg", "ovo-veg"):
         return f"{subject} {has} meat or fish. Your diet is set to vegetarian with eggs."
