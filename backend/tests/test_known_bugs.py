@@ -1,5 +1,5 @@
 """Faults found in the review of 26 December 2026, written as the behaviour
-that should hold.
+that should hold. Those without an xfail mark have since been fixed.
 
 Each xfail is strict: once the fault is fixed the test fails, and the mark should
 be removed. The cases without a mark are controls, which show the test works.
@@ -84,7 +84,6 @@ def test_the_plan_leaves_out_what_the_participant_is_allergic_to(use, code):
     assert kept == {"PLAIN"}
 
 
-@known("D2: a failed allergy lookup gives an unfiltered plan")
 def test_an_unchecked_allergen_never_reaches_the_plan(use):
     use(_pantry("660", broken={"Recipes_ingredient"}))
     try:

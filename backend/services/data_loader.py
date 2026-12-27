@@ -9,6 +9,7 @@ import pandas as pd
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
 from core.supabase import get_supabase, fetch_all_rows
+from services.food_rules import FilterError, allergy_codes_in
 
 logger = logging.getLogger("backend.data_loader")
 
@@ -70,8 +71,11 @@ def apply_combination_table_overrides(rows: list[dict]) -> list[dict]:
     return patched
 
 
-def _fetch(table: str, filters: Optional[dict] = None, _retries: int = 3) -> pd.DataFrame:
-    """Fetch all rows using pagination, with retries on transient connection errors."""
+def _fetch(table: str, filters: Optional[dict] = None, _retries: int = 3, required: bool = False) -> pd.DataFrame:
+    """Fetch all rows using pagination, with retries on transient connection errors.
+
+    A read that keeps failing gives an empty frame, or raises FilterError when
+    `required`: for the safety filters "no rows" and "could not look" differ."""
     for attempt in range(1, _retries + 1):
         try:
             supabase = get_supabase()
@@ -109,6 +113,8 @@ def _fetch(table: str, filters: Optional[dict] = None, _retries: int = 3) -> pd.
             if attempt < _retries:
                 time.sleep(2 ** attempt)  # 2s, 4s backoff
             else:
+                if required:
+                    raise FilterError(f"{table} could not be read, so diet and allergies cannot be checked.") from e
                 return pd.DataFrame()
 
 
@@ -160,12 +166,9 @@ def get_recipes_excluded_by_nonveg_types(non_veg_types: list) -> set[str]:
 
     sb = get_supabase()
     code_to_items = _fetch_nonveg_code_to_items(sb)
-    if not code_to_items:
-        return set()
-
     ing_df = _fetch_cached("Recipes_ingredient")
-    if ing_df.empty or "Recipe_Code" not in ing_df.columns:
-        return set()
+    if not code_to_items or ing_df.empty or "Recipe_Code" not in ing_df.columns:
+        raise FilterError("The meat-type lists could not be read, so the chosen meat types cannot be checked.")
 
     excluded: set[str] = set()
     for col in ("Food_Code", "Ing_Id"):
@@ -266,6 +269,48 @@ _RECIPE_NUMERIC_COLS = [
     "PhosphorusP_mg", "PotassiumK_mg", "Cholesterol_mg",
     "Sugar_g", "Serving_g",
 ]
+
+
+def _drop_recipes(ds: dict, codes: set) -> None:
+    """Take these recipe codes out of both the recipe list and its tags."""
+    if not codes:
+        return
+    for name in ("recipes", "recipe_tag"):
+        table = ds.get(name, pd.DataFrame())
+        if not table.empty and "Recipe_Code" in table.columns:
+            ds[name] = table[~table["Recipe_Code"].astype(str).str.strip().str.upper().isin(codes)].copy()
+
+
+def _apply_diet_filter(ds: dict, profile: dict) -> None:
+    """Narrow ds["recipes"] and ds["recipe_tag"] to what this diet allows."""
+    diet = str(profile.get("diet_type") or "").strip().lower()
+    if diet not in ("veg", "vegan", "non-veg", "egg", "ovo-veg"):
+        return
+    rt = ds.get("recipe_tag", pd.DataFrame())
+    recipes = ds.get("recipes", pd.DataFrame())
+    if rt.empty or "Recipe_Code" not in rt.columns or "Recipe_Code" not in recipes.columns:
+        raise FilterError("The recipe tags could not be read, so the diet cannot be checked.")
+
+    if diet == "non-veg":
+        # No Vegetarian/Ovo-vegetarian restriction for non-veg eaters, but
+        # narrow further to the specific meat types they selected at
+        # onboarding (non_veg_types), if any — e.g. selecting only
+        # Goat/Fish/Pork removes chicken- or beef-based recipes too.
+        _drop_recipes(ds, get_recipes_excluded_by_nonveg_types(profile.get("non_veg_types")))
+        return
+
+    if "Vegetarian" not in rt.columns or (diet in ("egg", "ovo-veg") and "Ovo-vegetarian" not in rt.columns):
+        raise FilterError("The recipe tags have no vegetarian columns, so the diet cannot be checked.")
+    veg = pd.to_numeric(rt["Vegetarian"], errors="coerce")
+    mask = veg == 1
+    if diet in ("egg", "ovo-veg"):
+        mask = mask | ((veg == 0) & (pd.to_numeric(rt["Ovo-vegetarian"], errors="coerce") == 1))
+
+    ds["recipe_tag"] = rt[mask].copy()
+    allowed = ds["recipe_tag"]["Recipe_Code"].astype(str).str.strip().str.upper().unique()
+    ds["recipes"] = recipes[recipes["Recipe_Code"].astype(str).str.strip().str.upper().isin(allowed)].copy()
+    if ds["recipes"].empty or ds["recipe_tag"].empty:
+        raise FilterError(f"No recipe fits the {diet} diet, so no plan can be built.")
 
 
 def load_data_from_supabase(user_id: str, profile: Optional[dict] = None, onboarding_id: str | None = None) -> dict:
@@ -461,75 +506,20 @@ def load_data_from_supabase(user_id: str, profile: Optional[dict] = None, onboar
                             ds["recipe_tag"]["Recipe code"].astype(str).str.strip().str.upper().isin(user_codes)
                         ].copy()
 
-    print("Diet type",str(profile.get("diet_type", "")).strip().lower())
+    print("Diet type",str((profile or {}).get("diet_type", "")).strip().lower())
     print("No of recipes - BEFORE",len(ds["recipes"]))
 
-    try:
-        if profile:
-            diet = str(profile.get("diet_type", "")).strip().lower()
-            rt = ds.get("recipe_tag", pd.DataFrame()).copy()
-            if not rt.empty and "Recipe_Code" in rt.columns:
-                # One-to-one mapping
-                diet_column_map = {
-                    "veg": "Vegetarian",
-                    "vegan": "Vegetarian",
-                    "non-veg": "Non vegetarian",
-                    "egg": "Ovo-vegetarian",
-                    "ovo-veg": "Ovo-vegetarian",
-                }
-
-                col = diet_column_map.get(diet)
-                if col and col in rt.columns:
-                    if col == "Ovo-vegetarian":
-                        veg_series = pd.to_numeric(rt.get("Vegetarian"), errors="coerce")
-                        ovo_series = pd.to_numeric(rt.get("Ovo-vegetarian"), errors="coerce")
-                        mask = (veg_series == 1) | ((veg_series == 0) & (ovo_series == 1))
-                    elif col != "Non vegetarian":
-                        mask = pd.to_numeric(rt[col], errors="coerce") == 1
-                    else:
-                        mask = None
-
-                    if mask is not None:
-                        rt_sub = rt[mask].copy()
-                        if not rt_sub.empty:
-                            ds["recipe_tag"] = rt_sub
-                            if "Recipe_Code" in ds["recipes"].columns:
-                                valid_codes = (
-                                    rt_sub["Recipe_Code"]
-                                    .astype(str)
-                                    .str.strip()
-                                    .str.upper()
-                                    .dropna()
-                                    .unique()
-                                )
-                                ds["recipes"] = ds["recipes"][
-                                    ds["recipes"]["Recipe_Code"]
-                                    .astype(str)
-                                    .str.strip()
-                                    .str.upper()
-                                    .isin(valid_codes)
-                                ].copy()
-                    elif col == "Non vegetarian":
-                        # No Vegetarian/Ovo-vegetarian restriction for non-veg eaters, but
-                        # narrow further to the specific meat types they selected at
-                        # onboarding (non_veg_types), if any — e.g. selecting only
-                        # Goat/Fish/Pork removes chicken- or beef-based recipes too.
-                        excluded_nonveg = get_recipes_excluded_by_nonveg_types(profile.get("non_veg_types"))
-                        if excluded_nonveg:
-                            ds["recipe_tag"] = rt[
-                                ~rt["Recipe_Code"].astype(str).str.strip().str.upper().isin(excluded_nonveg)
-                            ].copy()
-                            if "Recipe_Code" in ds["recipes"].columns:
-                                ds["recipes"] = ds["recipes"][
-                                    ~ds["recipes"]["Recipe_Code"]
-                                    .astype(str)
-                                    .str.strip()
-                                    .str.upper()
-                                    .isin(excluded_nonveg)
-                                ].copy()
-        print("No of recipes - AFTER",len(ds["recipes"]))
-    except Exception:
-        logger.exception("Vegetarian recipe filtering failed for user_id=%s — serving unfiltered recipes", user_id)
+    # The three filters below decide what this person may be served. If one
+    # cannot be applied the run stops with a FilterError; it never carries on
+    # with an unfiltered list.
+    if profile:
+        try:
+            _apply_diet_filter(ds, profile)
+        except FilterError:
+            raise
+        except Exception as exc:
+            raise FilterError("The diet filter could not be applied.") from exc
+    print("No of recipes - AFTER",len(ds["recipes"]))
 
     # Exclude recipes the user has explicitly disliked — from the standalone
     # recipes page (Recipes_LU, Interaction="U") and from mobile meal-plan
@@ -538,83 +528,42 @@ def load_data_from_supabase(user_id: str, profile: Optional[dict] = None, onboar
     # (Recommendation.Reaction stores ReactionType.DISLIKE.value == "dislike",
     # not "disliked" — a prior version of this filter used the wrong string
     # and silently never matched anything.)
-    try:
-        disliked_codes: set = set()
-
-        lu_disliked = _fetch("Recipes_LU", {"UID": user_id, "Interaction": "U"})
-        if not lu_disliked.empty and "Recipe_Code" in lu_disliked.columns:
-            disliked_codes.update(
-                lu_disliked["Recipe_Code"].dropna().astype(str).str.strip().str.upper().unique()
-            )
-
-        reaction_disliked = _fetch("Recommendation", {"user_id": user_id, "Reaction": "dislike"})
-        if not reaction_disliked.empty and "Food_Name_desc" in reaction_disliked.columns:
-            disliked_codes.update(
-                reaction_disliked["Food_Name_desc"].dropna().astype(str).str.strip().str.upper().unique()
-            )
-
-        combo_disliked = _fetch("Recommendation", {"user_id": user_id, "Combo_Reaction": "dislike"})
-        if not combo_disliked.empty and "Food_Name_desc" in combo_disliked.columns:
-            disliked_codes.update(
-                combo_disliked["Food_Name_desc"].dropna().astype(str).str.strip().str.upper().unique()
-            )
-
-        if disliked_codes:
-            if "Recipe_Code" in ds["recipes"].columns:
-                ds["recipes"] = ds["recipes"][
-                    ~ds["recipes"]["Recipe_Code"].astype(str).str.strip().str.upper().isin(disliked_codes)
-                ].copy()
-            rt = ds.get("recipe_tag", pd.DataFrame())
-            if not rt.empty and "Recipe_Code" in rt.columns:
-                ds["recipe_tag"] = rt[
-                    ~rt["Recipe_Code"].astype(str).str.strip().str.upper().isin(disliked_codes)
-                ].copy()
-    except Exception:
-        logger.exception("Disliked recipe exclusion failed for user_id=%s — disliked recipes may reappear", user_id)
+    disliked_codes: set = set()
+    for table, filters, column in (
+        ("Recipes_LU", {"UID": user_id, "Interaction": "U"}, "Recipe_Code"),
+        ("Recommendation", {"user_id": user_id, "Reaction": "dislike"}, "Food_Name_desc"),
+        ("Recommendation", {"user_id": user_id, "Combo_Reaction": "dislike"}, "Food_Name_desc"),
+    ):
+        rows = _fetch(table, filters, required=True)
+        if not rows.empty and column in rows.columns:
+            disliked_codes.update(rows[column].dropna().astype(str).str.strip().str.upper().unique())
+    _drop_recipes(ds, disliked_codes)
 
     # Exclude recipes built from an ingredient the user is allergic to, per
     # BE_Preference_onboarding_details.health_details.allergy_food_codes (a list
     # of ingredient codes matching Recipes_ingredient.Ing_Id). Same hard-exclude
     # shape as the disliked-recipe filter above — allergen recipes should never
     # reach personalization scoring.
-    try:
-        health_filters: dict = {"user_id": user_id}
-        if onboarding_id:
-            health_filters["onboarding_id"] = onboarding_id
-        health_rows = _fetch("BE_Preference_onboarding_details", health_filters)
-
-        allergy_codes: set = set()
-        if not health_rows.empty and "health_details" in health_rows.columns:
-            for details in health_rows["health_details"].dropna():
-                if isinstance(details, dict):
-                    allergy_codes.update(
-                        str(c).strip() for c in (details.get("allergy_food_codes") or []) if c is not None
-                    )
-
+    health_filters: dict = {"user_id": user_id}
+    if onboarding_id:
+        health_filters["onboarding_id"] = onboarding_id
+    health_rows = _fetch("BE_Preference_onboarding_details", health_filters, required=True)
+    if not health_rows.empty and "health_details" in health_rows.columns:
+        allergy_codes = allergy_codes_in(health_rows["health_details"].dropna())
         if allergy_codes:
-            ing_resp = (
-                get_supabase()
-                .table("Recipes_ingredient")
-                .select("Recipe_Code, Ing_Id")
-                .in_("Ing_Id", list(allergy_codes))
-                .execute()
-            )
-            allergy_recipe_codes = {
+            try:
+                ing_resp = (
+                    get_supabase()
+                    .table("Recipes_ingredient")
+                    .select("Recipe_Code, Ing_Id")
+                    .in_("Ing_Id", list(allergy_codes))
+                    .execute()
+                )
+            except Exception as exc:
+                raise FilterError("The allergy filter could not be applied.") from exc
+            _drop_recipes(ds, {
                 str(r["Recipe_Code"]).strip().upper() for r in (ing_resp.data or []) if r.get("Recipe_Code")
-            }
-
-            if allergy_recipe_codes:
-                if "Recipe_Code" in ds["recipes"].columns:
-                    ds["recipes"] = ds["recipes"][
-                        ~ds["recipes"]["Recipe_Code"].astype(str).str.strip().str.upper().isin(allergy_recipe_codes)
-                    ].copy()
-                rt = ds.get("recipe_tag", pd.DataFrame())
-                if not rt.empty and "Recipe_Code" in rt.columns:
-                    ds["recipe_tag"] = rt[
-                        ~rt["Recipe_Code"].astype(str).str.strip().str.upper().isin(allergy_recipe_codes)
-                    ].copy()
-    except Exception:
-        logger.exception("Allergy recipe exclusion failed for user_id=%s — allergen recipes may reappear", user_id)
+            })
 
     # Collect liked recipes (same two sources) so run() can force them into the
     # LP's candidate pool even if they didn't score high enough naturally.

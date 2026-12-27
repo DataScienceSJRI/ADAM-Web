@@ -1,0 +1,116 @@
+"""Who may be served what: allergies, diet words, and filters that cannot run.
+
+All data here is made up. The ingredient spellings and food codes follow the
+shape of the real tables.
+"""
+import pytest
+
+from models.schemas import GeneratePlanRequest
+from routers.plan import _run_plan_background
+from services import data_loader
+from services.food_rules import FilterError
+from services.plan_retry_sweep import _is_failed_status
+from services.profile_builder import build_profile
+from tests.fake_db import FakeDB
+
+# code, dish name, [(food code, ingredient text, food group)], vegetarian, ovo
+PANTRY = [
+    ("PEANUT_CHUTNEY", "Chutney", [("H012", "roasted peanuts (moongphali)", "Nuts and Oil Seeds")], 1, 0),
+    ("GROUNDNUT_UPMA", "Upma", [("T099", "groundnut oil", "Edible Oils and Fats")], 1, 0),
+    ("PB_TOAST", "Toast", [("16098", "peanut butter, smooth style, with salt", "MISSING"),
+                           ("18064", "bread, wheat", "MISSING")], 1, 0),
+    ("COCONUT_STEW", "Stew", [("H007", "coconut milk", "Nuts and Oil Seeds")], 1, 0),
+    ("CURD_RICE", "Curd rice", [("SJ5", "curd (dahi / yogurt)", "Milk and Milk Products")], 1, 0),
+    ("PANEER_CURRY", "Curry", [("L003", "paneer", "Milk and Milk Products")], 1, 0),
+    ("GHEE_ROAST", "Roast", [("T013", "ghee", "Edible Oils and Fats")], 1, 0),
+    ("TIKKA", "Paneer tikka", [("D010", "capsicum", "Other vegetables")], 1, 0),
+    ("EGG_CURRY", "Curry", [("M001", "whole eggs", "Egg and Egg Products")], 0, 1),
+    ("BRINJAL_FRY", "Fry", [("D012", "brinjal (baingan / eggplant)", "Other vegetables")], 1, 0),
+    ("CHAPATHI", "Chapathi", [("A019", "whole wheat flour", "Cereals and Millets")], 1, 0),
+    ("RAVA_IDLI", "Rava idli", [("A021", "sooji (semolina/ rava)", "Cereals and Millets")], 1, 0),
+    ("RAGI_ROTI", "Ragi roti", [("A010", "ragi flour", "Cereals and Millets")], 1, 0),
+    ("RICE", "Rice", [("A015", "rice", "Cereals and Millets")], 1, 0),
+    ("PRAWN_FRY", "Fry", [("S008", "prawns", "Marine Shellfish")], 0, 0),
+    ("FISH_CURRY", "Meen kuzhambu", [("P010", "Allathi (Elops machnata)", "Marine Fish")], 0, 0),
+    ("KARELA_FRY", "Fry", [("D005", "karela (bitter gourd/ pavakkai)", "Other vegetables")], 1, 0),
+    ("HONEY_FRUIT", "Fruit", [("I003", "honey", "Sugars")], 1, 0),
+    ("CHICKEN", "Chicken", [("N001", "chicken", "Poultry")], 0, 0),
+    ("TOMATO_SOUP", "Soup", [("D076", "tomato", "Other vegetables")], 1, 0),
+]
+ALL = {row[0] for row in PANTRY}
+FOODS = {  # what the pickers offer: code -> (name, group)
+    "H012": ("Ground nut (Arachis hypogaea)", "Nuts and Oil Seeds"),
+    "A019": ("Wheat flour, atta (Triticum aestivum)", "Cereals and Millets"),
+    "L002": ("Milk, whole, Cow", "Milk and Milk Products"),
+    "M001": ("Egg, poultry, whole, raw", "Egg and Egg Products"),
+    "Q007": ("Tiger prawns, brown (Solenocera crassicornis)", "Marine Shellfish"),
+    "P001": ("Allathi (Elops machnata)", "Marine Fish"),
+    "D004": ("Bitter gourd, jagged, teeth ridges, elongate (Momordica charantia)", "Other vegetables"),
+    "6070": ("Soup, chunky beef, canned, ready-to-serve", "MISSING"),
+}
+
+
+def pantry(*, allergy=(), health=None, diet=None, meats=None, restrictions=None, broken=()):
+    ingredients = [
+        {"Recipe_Code": code, "Recipe_Name": name, "Food_Code": food, "Ing_Id": str(100 + n), "Ingredients": text,
+         "IFCT_NAME": text, "Food_Group": group}
+        for n, (code, name, lines, _, _) in enumerate(PANTRY) for food, text, group in lines]
+    details = {"user_id": "u", "onboarding_id": "o", "dietary_type": diet, "diet_restrictions": restrictions,
+               "non_veg_types": meats,
+               "health_details": health if health is not None else {"allergy_food_codes": list(allergy)}}
+    return FakeDB({
+        "Recipe": [{"Recipe_Code": c, "Recipe_Name": n} for c, n, *_ in PANTRY],
+        "RecipeTagging": [{"Recipe_Code": c, "Recipe Name": n, "Vegetarian": v, "Ovo-vegetarian": o}
+                          for c, n, _, v, o in PANTRY],
+        "Recipes_ingredient": ingredients,
+        "IFCT_USDA": [{"Food_code": c, "Food_name": n, "Food_Group": g} for c, (n, g) in FOODS.items()],
+        "Nonveg_Options": [{"Food Item": "Chicken", "Codes": "N001"}, {"Food Item": "Fish", "Codes": "P010"}],
+        "BE_Preference_onboarding_details": [details],
+        "BE_Basic_Details": [{"user_id": "u", "Age": 40, "Gender": "Male", "Weight": 70, "Height": 170,
+                              "Activity_levels": "Sedentary"}],
+        "BE_Onboarding_Sessions": [{"user_id": "u", "onboarding_id": "o", "plan_status": "generating"}],
+    }, broken=broken)
+
+
+def served(db, use_db):
+    use_db(db)
+    profile = build_profile("u")
+    return set(data_loader.load_data_from_supabase("u", profile, onboarding_id="o")["recipes"]["Recipe_Code"])
+
+
+# -- filters that cannot run ---------------------------------------------------
+
+@pytest.mark.parametrize("table,setup", [
+    ("Recipes_LU", {}),
+    ("Recommendation", {}),
+    ("BE_Preference_onboarding_details", {}),
+    ("Recipes_ingredient", {"allergy": ["M001"]}),
+    ("RecipeTagging", {"diet": "Veg"}),
+    ("Nonveg_Options", {"diet": "Non Veg", "meats": ["Fish"]}),
+    ("Recipes_ingredient", {"diet": "Non Veg", "meats": ["Fish"]}),
+])
+def test_a_filter_that_cannot_be_applied_stops_the_plan(use_db, table, setup):
+    use_db(pantry(broken={table}, **setup))
+    profile = {"diet_type": {"Veg": "veg", "Vegan": "vegan", "Non Veg": "non-veg"}.get(setup.get("diet")),
+               "non_veg_types": setup.get("meats")}
+    with pytest.raises(Exception) as stopped:
+        data_loader.load_data_from_supabase("u", profile, onboarding_id="o")
+    assert isinstance(stopped.value, FilterError), stopped.value
+
+
+def test_a_diet_that_leaves_nothing_stops_the_plan(use_db):
+    db = pantry(diet="Veg")
+    for tag in db.tables["RecipeTagging"]:
+        tag["Vegetarian"] = 0
+    with pytest.raises(FilterError, match="No recipe fits"):
+        served(db, use_db)
+
+
+def test_a_stopped_plan_is_reported_and_nothing_is_saved(use_db, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    db = use_db(pantry(broken={"Recipes_LU"}))
+    _run_plan_background("u", GeneratePlanRequest(onboarding_id="o", week_no=1), build_profile("u"))
+    status = db.tables["BE_Onboarding_Sessions"][0]["plan_status"]
+    assert status.startswith("error") and "Recipes_LU" in status, status
+    assert _is_failed_status(status)            # so the retry sweep picks it up
+    assert not db.tables.get("Recommendation")

@@ -8,6 +8,7 @@ from models.schemas import (
     SwapAlternative, SwapItem, SwapResponse,
 )
 from services.data_loader import _fetch_main_code, get_recipes_excluded_by_nonveg_types
+from services.food_rules import allergy_codes_in
 from services.profile_builder import build_profile
 from services.swap_rules import (
     MAX_DISHES, MESSAGES, Budget, Dish, allergy_message, already_in_meal_message,
@@ -142,12 +143,7 @@ def _fetch_allergen_codes(sb, user_id: str) -> set[str]:
     health_rows = (
         sb.table("BE_Preference_onboarding_details").select("health_details").eq("user_id", user_id).execute().data
     ) or []
-    allergy_codes: set[str] = set()
-    for row in health_rows:
-        details = row.get("health_details")
-        if isinstance(details, dict):
-            allergy_codes.update(str(c).strip() for c in (details.get("allergy_food_codes") or []) if c is not None)
-
+    allergy_codes = allergy_codes_in(row.get("health_details") for row in health_rows)
     if not allergy_codes:
         return set()
     ing_rows = fetch_all_rows(lambda: (

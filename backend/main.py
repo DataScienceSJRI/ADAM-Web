@@ -14,6 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from routers import auth, profile, plan, daily, reaction, recall, activity, recipes, notifications, kpi, users, feedback, weight, preferences, whatsapp_router, status_dashboard, outside_food, low_cal_options, v2_app, v2_reading
 from services import recipe_search
+from services.food_rules import FilterError
 
 _log_handlers: list[logging.Handler] = [logging.StreamHandler()]
 _log_file = os.getenv("BACKEND_LOG_FILE")
@@ -181,6 +182,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 app.add_middleware(PrivateNetworkAccessMiddleware)
 app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(RateLimitMiddleware)
+
+@app.exception_handler(FilterError)
+async def _filter_not_applied(request: Request, exc: FilterError):
+    logger.error("Filter not applied on %s: %s", request.url.path, exc)
+    return JSONResponse(
+        {"detail": "We could not check this against your diet and allergies. Please try again later."},
+        status_code=503,
+    )
+
 
 V1 = "/api/v1"
 
