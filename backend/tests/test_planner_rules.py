@@ -30,11 +30,11 @@ def menu_of_dishes():
     return mains + snacks
 
 
-def solve(dishes, ingredients=None):
+def solve(dishes, ingredients=None, extra_profile=None):
     ear = pd.DataFrame([{"Nutrients_name": "Energy", AGE_GROUP: 2000}])
     menu, summary, *_ = run_lp(
         ModelOptimiser("u"), pd.DataFrame(dishes), {"ear_100": ear, "tul": pd.DataFrame()}, AGE_GROUP,
-        n_days=7, time_limit_sec=20, recipe_ing_df=ingredients, ear_100=ear, tul=pd.DataFrame(), profile=PROFILE,
+        n_days=7, time_limit_sec=20, recipe_ing_df=ingredients, ear_100=ear, tul=pd.DataFrame(), profile={**PROFILE, **(extra_profile or {})},
     )
     assert summary["status"] == "Optimal", summary
     return menu
@@ -56,7 +56,6 @@ def test_every_day_has_the_three_meals_inside_the_limits():
     assert menu["Day"].nunique() == 7
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="E1: the no-side-without-a-main rule never applies")
 def test_a_side_is_not_served_without_its_main():
     lonely = dish("Z", "Lunch", kind="Optional", slot="no-main-here", gl=0.1, kcal=300.0)
     menu = solve(menu_of_dishes() + [lonely])

@@ -73,3 +73,25 @@ socket.getaddrinfo = _guarded_getaddrinfo
 socket.socket.connect = _guarded_connect
 socket.socket.connect_ex = _guarded_connect_ex
 socket.socket.sendto = _guarded_sendto
+
+
+import pytest  # noqa: E402  (after the guards above)
+
+
+@pytest.fixture
+def use_db(monkeypatch):
+    """Make a FakeDB the database for every module, with no waiting on retries."""
+    import time
+
+    import core.supabase
+    from services import data_loader
+
+    def install(db):
+        monkeypatch.setattr(core.supabase, "_client", None, raising=False)
+        monkeypatch.setattr(core.supabase, "_new_client", lambda: db)
+        monkeypatch.setattr(core.supabase, "create_client", lambda *a, **k: db)
+        monkeypatch.setattr(data_loader, "_cache", {})
+        monkeypatch.setattr(time, "sleep", lambda *_: None)
+        return db
+
+    return install
