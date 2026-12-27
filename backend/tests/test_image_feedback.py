@@ -1,5 +1,7 @@
-"""Picture feedback: what is accepted, who it is filed under, safe retries, and
-removal with the participant."""
+"""Picture feedback: what is accepted, who it is filed under, safe retries,
+removal with the participant, and what the admin reads back."""
+import csv
+import io
 import uuid
 
 import pytest
@@ -8,6 +10,8 @@ from postgrest.exceptions import APIError
 
 import main
 from core.auth import get_current_user
+from core.roles import get_current_role
+from routers import image_feedback
 from services.user_admin import delete_participant_data
 from tests.fake_db import FakeDB
 
@@ -134,3 +138,77 @@ def test_deleting_a_participant_deletes_their_feedback(db, send):
     counts, _ = delete_participant_data(db, "P001", backup=False)
     assert counts["ImageFeedback"] == 1
     assert [r["user_id"] for r in db.tables["ImageFeedback"]] == ["A002"]
+
+
+def stored(user="A001", day=1, **changes):
+    return {**answer(**changes), "user_id": user, "created_at": f"2026-12-{day:02d}T10:00:00+00:00"}
+
+
+def test_the_summary_counts_the_newest_answer_of_each_participant_worst_first():
+    pictures = image_feedback.summarise([
+        stored("A001", 1, rating=1, issues=["wrong_dish"], note="old"),
+        stored("A001", 2, rating=3, issues=["unclear"], note=None),
+        stored("A002", 1, rating=2, issues=["unclear", "other"], note="too dark"),
+        stored("A001", 1, code="B1", rating=5, issues=[], note=None),
+    ], {"A123": "Upma", "B1": "Idli"})
+    assert [(p["code"], p["name"], p["ratings"], p["mean_rating"]) for p in pictures] == [
+        ("A123", "Upma", 2, 2.5), ("B1", "Idli", 1, 5.0),
+    ]
+    assert pictures[0]["issues"] == {"unclear": 2, "other": 1}
+    assert [n["note"] for n in pictures[0]["notes"]] == ["too dark"]
+
+
+def test_each_file_shown_is_summarised_apart():
+    pictures = image_feedback.summarise([
+        stored(rating=1),
+        stored(day=2, rating=5, image_sha256="cd" * 32),                # redrawn
+        stored(day=3, rating=2, variant="small", image_sha256="ef" * 32),
+        stored(day=4, rating=3, image_sha256=None, image_version=3),
+        stored(day=5, rating=4, image_sha256=None, image_version=4),
+    ], {})
+    assert [(p["variant"], p["mean_rating"]) for p in pictures] == [
+        ("large", 1.0), ("small", 2.0), ("large", 3.0), ("large", 4.0), ("large", 5.0),
+    ]
+
+
+@pytest.fixture
+def read():
+    client = TestClient(main.app, raise_server_exceptions=False, client=("image-feedback-admin", 50000))
+
+    def get(path, role="admin"):
+        main.app.dependency_overrides[get_current_user] = lambda: "boss@x.test"
+        main.app.dependency_overrides[get_current_role] = lambda: role
+        return client.get(f"{URL}/{path}")
+
+    yield get
+    main.app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def answered(use_db):
+    return use_db(FakeDB({
+        "ImageFeedback": [
+            stored(note="=HYPERLINK(1)"),
+            stored("A002", 2, picture_kind="category", code="D1", variant="small", rating=4, note="ಉಪ್ಮಾ, ok"),
+        ],
+        "Recipe": [{"Recipe_Code": "A123", "Recipe_Name": "Upma"}],
+    }))
+
+
+def test_the_summary_is_for_admins(answered, read):
+    for role in ("participant", "coordinator"):
+        assert read("summary", role).status_code == 403
+        assert read("export.csv", role).status_code == 403
+    body = read("summary").json()
+    assert (body["answers"], body["participants"]) == (2, 2)
+    assert [(p["code"], p["name"]) for p in body["pictures"]] == [("A123", "Upma"), ("D1", None)]
+
+
+def test_the_export_has_a_row_per_answer_and_disarms_formulas(answered, read):
+    response = read("export.csv")
+    assert response.headers["content-type"].startswith("text/csv")
+    rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8"))))
+    assert [(r["user_id"], r["code"], r["name"], r["issues"]) for r in rows] == [
+        ("A001", "A123", "Upma", "wrong_dish;other"), ("A002", "D1", "", "wrong_dish;other"),
+    ]
+    assert [r["note"] for r in rows] == ["'=HYPERLINK(1)", "ಉಪ್ಮಾ, ok"]
