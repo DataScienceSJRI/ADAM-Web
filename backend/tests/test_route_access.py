@@ -64,13 +64,7 @@ PARTICIPANT = {
 NEEDS_AUTH_SERVICE = {"POST /api/v1/auth/login", "POST /api/v1/auth/token", "POST /api/v1/auth/refresh"}
 
 # Server errors known today. Strict: once one is fixed, remove it from here.
-KNOWN_500 = {
-    ("participant", "PUT /api/v1/recall/{recall_id}"): "unknown log entry crashes instead of 404",
-    ("admin", "PUT /api/v1/recall/{recall_id}"): "unknown log entry crashes instead of 404",
-    ("participant", "POST /api/v1/recall/{recall_id}/identify"): "unknown log entry crashes instead of 404",
-    ("admin", "POST /api/v1/recall/{recall_id}/identify"): "unknown log entry crashes instead of 404",
-    ("admin", "PATCH /api/v1/recall/coordinator/{recall_id}"): "unknown log entry crashes instead of 404",
-}
+KNOWN_500: dict = {}
 
 _SPEC = main.app.openapi()
 

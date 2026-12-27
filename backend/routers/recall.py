@@ -178,6 +178,8 @@ def update_recall(recall_id: str, body: DietRecallUpdateRequest, user_id: str = 
             .maybe_single()
             .execute()
         )
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Recall entry not found")
         recipe_code = (existing.data or {}).get("Food_Name_desc")
         energy = compute_energy_for_quantity(recipe_code, body.food_qty)
         if energy is not None:
@@ -241,7 +243,7 @@ async def identify_recall_image(recall_id: str, user_id: str = Depends(get_curre
         .maybe_single()
         .execute()
     )
-    if not row.data:
+    if row is None or not row.data:
         raise HTTPException(status_code=404, detail="Recall entry not found")
 
     image_url = row.data.get("image_url_pre")
@@ -516,6 +518,8 @@ def coordinator_update_recall(
         existing = (
             sb.table("DietRecall").select("Food_Name_desc").eq("ID", recall_id).maybe_single().execute()
         )
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Recall entry not found")
         recipe_code = (existing.data or {}).get("Food_Name_desc")
         energy = compute_energy_for_quantity(recipe_code, body.food_qty)
         if energy is not None:
