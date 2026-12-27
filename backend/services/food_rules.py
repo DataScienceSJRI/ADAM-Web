@@ -33,6 +33,7 @@ DIET_WORDS = {
     "egg": "egg", "eggtarian": "egg", "eggatarian": "egg", "eggetarian": "egg",
     "ovo veg": "ovo-veg", "ovo-veg": "ovo-veg", "ovo vegetarian": "ovo-veg",
 }
+KNOWN_DIETS = frozenset(DIET_WORDS.values())
 
 
 def diet_type_for(word) -> str | None:
@@ -42,6 +43,11 @@ def diet_type_for(word) -> str | None:
     if not cleaned:
         return None
     return DIET_WORDS.get(cleaned, cleaned)
+
+
+def check_diet_type(diet_type: str | None) -> None:
+    if diet_type and diet_type not in KNOWN_DIETS:
+        raise FilterError(f"Unknown diet type '{diet_type}'. Correct it in the profile before planning.")
 
 
 # -- food families -------------------------------------------------------------

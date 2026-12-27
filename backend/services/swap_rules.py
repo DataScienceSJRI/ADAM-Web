@@ -168,6 +168,8 @@ def diet_message(names: list[str], diet_type: str) -> str:
     has = "have" if many else "has"
     if diet_type in ("egg", "ovo-veg"):
         return f"{subject} {has} meat or fish. Your diet is set to vegetarian with eggs."
+    if diet_type != "non-veg":
+        return "Your diet setting could not be read, so this cannot be checked. Please update your food preferences."
     return f"{subject} {has} a kind of meat or fish that you did not choose for your diet."
 
 

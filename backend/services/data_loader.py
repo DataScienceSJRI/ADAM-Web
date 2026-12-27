@@ -9,7 +9,9 @@ import pandas as pd
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
 from core.supabase import get_supabase, fetch_all_rows
-from services.food_rules import FilterError, allergy_codes_in, recipes_with_allergens
+from services.food_rules import (
+    FilterError, allergy_codes_in, check_diet_type, recipes_with_allergens,
+)
 
 logger = logging.getLogger("backend.data_loader")
 
@@ -284,8 +286,9 @@ def _drop_recipes(ds: dict, codes: set) -> None:
 def _apply_diet_filter(ds: dict, profile: dict) -> None:
     """Narrow ds["recipes"] and ds["recipe_tag"] to what this diet allows."""
     diet = str(profile.get("diet_type") or "").strip().lower()
-    if diet not in ("veg", "vegan", "non-veg", "egg", "ovo-veg"):
+    if not diet:
         return
+    check_diet_type(diet)
     rt = ds.get("recipe_tag", pd.DataFrame())
     recipes = ds.get("recipes", pd.DataFrame())
     if rt.empty or "Recipe_Code" not in rt.columns or "Recipe_Code" not in recipes.columns:

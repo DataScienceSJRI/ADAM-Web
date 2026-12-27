@@ -57,12 +57,17 @@ def _fetch_diet_allowed_codes(sb, diet_type: Optional[str]) -> Optional[set[str]
     Recipe codes allowed under the user's dietary_type preference — same
     columns/logic as services/data_loader.py's live filter (what the main
     plan-generation pipeline uses), reading RecipeTagging's 1/0
-    "Vegetarian"/"Ovo-vegetarian" columns. "non-veg" and unknown/missing
-    diet_type both mean no filtering (matches the main pipeline exactly),
-    signalled by returning None rather than an empty/permissive set.
+    "Vegetarian"/"Ovo-vegetarian" columns.
+    "non-veg" and no diet_type mean no filtering, signalled by returning None.
+    A diet word nobody knows allows nothing (empty set).
     """
-    col = _DIET_COLUMN_MAP.get((diet_type or "").strip().lower())
-    if col is None or col == "Non vegetarian":
+    diet = (diet_type or "").strip().lower()
+    if not diet:
+        return None
+    col = _DIET_COLUMN_MAP.get(diet)
+    if col is None:
+        return set()
+    if col == "Non vegetarian":
         return None
 
     # RecipeTagging has ~5000 rows -- Supabase/PostgREST silently caps a plain

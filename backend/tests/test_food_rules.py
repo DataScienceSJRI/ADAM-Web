@@ -191,6 +191,13 @@ def test_the_old_diet_column_is_a_fallback(use_db, word, older, expected):
     assert build_profile("u")["diet_type"] == expected
 
 
+def test_an_unknown_diet_word_is_refused_everywhere(use_db):
+    db = pantry(diet="Jain")
+    with pytest.raises(FilterError, match="jain"):
+        served(db, use_db)
+    assert replacement._fetch_diet_allowed_codes(db, "jain") == set()
+
+
 MEAT_FISH = {"PRAWN_FRY", "FISH_CURRY", "CHICKEN"}
 
 
