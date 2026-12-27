@@ -5,6 +5,7 @@ A missing figure is null, never a default."""
 
 import hashlib
 import json
+import logging
 import math
 import os
 import subprocess
@@ -30,6 +31,10 @@ from services.replacement import _fetch_current_quantities, request_swap
 
 router = APIRouter()
 
+logger = logging.getLogger("backend.routers.v2_app")
+
+_SHORT_NAME_LIMIT = 500
+
 _IST = timezone(timedelta(hours=5, minutes=30))
 
 _KJ_PER_KCAL = 4.184
@@ -46,6 +51,20 @@ def _positive(value) -> Optional[float]:
 def _text(value) -> Optional[str]:
     text = str(value).strip() if value is not None else ""
     return text if text.lower() not in ("", "nan", "none") else None
+
+
+def short_names(sb, codes: list) -> dict:
+    """Recipe_Code -> short name, for the codes that have one. A database without
+    the column yet gives none, so that the pages carrying it still load."""
+    codes = sorted({c for c in codes if c})
+    if not codes:
+        return {}
+    try:
+        rows = sb.table("Recipe").select('Recipe_Code, "Short_Name"').in_("Recipe_Code", codes).execute().data or []
+    except Exception:
+        logger.warning("Could not read recipe short names", exc_info=True)
+        return {}
+    return {r["Recipe_Code"]: name for r in rows if (name := _text(r.get("Short_Name")))}
 
 
 def recipe_facts(sb, codes: list) -> dict:
@@ -117,7 +136,9 @@ def get_replacements_v2(
     sb = get_supabase()
     items = [item for group in ("same_category", "new_mapping") for combo in result[group] for item in combo]
     facts = recipe_facts(sb, [i["recipe_code"] for i in items] + recipe_codes)
+    names = short_names(sb, [i["recipe_code"] for i in items])
     for item in items:
+        item["short_name"] = names.get(item["recipe_code"])
         kcal = _kcal_for_amount(facts, item["recipe_code"], item["quantity"])
         item["energy_kcal"] = None if kcal is None else round(kcal, 1)
 
@@ -135,7 +156,9 @@ def get_replacements_v2(
 # ─── Recipes ──────────────────────────────────────────────────────────────────
 
 def _with_facts(sb, page: dict) -> dict:
-    facts = recipe_facts(sb, [r.get("Recipe_Code") for r in page["recipes"]])
+    codes = [r.get("Recipe_Code") for r in page["recipes"]]
+    facts = recipe_facts(sb, codes)
+    names = short_names(sb, codes)
     recipes = []
     for row in page["recipes"]:
         fact = facts.get(row.get("Recipe_Code"), {})
@@ -143,6 +166,7 @@ def _with_facts(sb, page: dict) -> dict:
         recipes.append({
             "recipe_code": row.get("Recipe_Code"),
             "recipe_name": row.get("Recipe_Name"),
+            "short_name": names.get(row.get("Recipe_Code")),
             # The other name that found this recipe, when the title does not show why.
             "matched_name": row.get("matched_name"),
             "recipe_category": row.get("Recipe_Category"),
@@ -236,6 +260,19 @@ def search_recipes_v2(
     ))
 
 
+@router.get("/recipes/short-names", tags=["recipes"])
+def get_short_names(
+    codes: List[str] = Query(..., description="Recipe codes, comma-separated or repeated"),
+    _user_id: str = Depends(get_current_user),
+):
+    """Short names for any recipe codes, such as those on the plan and the food
+    log. A code with no short name is left out."""
+    wanted = {c.strip() for value in codes for c in value.split(",") if c.strip()}
+    if len(wanted) > _SHORT_NAME_LIMIT:
+        raise HTTPException(status_code=400, detail=f"At most {_SHORT_NAME_LIMIT} recipe codes per request")
+    return {"short_names": short_names(get_supabase(), list(wanted))}
+
+
 def _amount(value) -> Optional[float]:
     """A nutrient figure. Unlike _positive, zero is a real value."""
     try:
@@ -272,6 +309,7 @@ def get_recipe_nutrition(recipe_code: str, _user_id: str = Depends(get_current_u
     carbs = _amount(recipe.get("Carbohydrate_g"))
     return {
         "recipe_code": recipe["Recipe_Code"],
+        "short_name": short_names(sb, [recipe_code]).get(recipe_code),
         "energy_kcal": _rounded(None if kj is None else kj / _KJ_PER_KCAL, 1),
         "protein_g": _rounded(_amount(recipe.get("Protein_PROTCNT_g")), 2),
         "carbs_g": _rounded(carbs, 2),

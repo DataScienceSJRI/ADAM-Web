@@ -317,6 +317,7 @@ def get_recipe(recipe_code: str, user_id: str = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail=f"Recipe '{recipe_code}' not found")
 
     data = _clean(recipe_resp.data[0])
+    data.pop("Short_Name", None)  # served by v2 only; this response keeps its shape
 
     tag_resp = (
         sb.table("RecipeTagging").select("*").eq("Recipe_Code", recipe_code).execute()

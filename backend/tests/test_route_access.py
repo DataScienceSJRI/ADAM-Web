@@ -55,7 +55,7 @@ PARTICIPANT = {
     "GET /api/v2/plan/replacements", "POST /api/v2/plan/replacements/request",
     "GET /api/v2/reading/config", "GET /api/v2/recall", "POST /api/v2/recall/image",
     "PUT /api/v2/recall/{recall_id}/items",
-    "GET /api/v2/recipes", "GET /api/v2/recipes/categories", "GET /api/v2/recipes/search",
+    "GET /api/v2/recipes", "GET /api/v2/recipes/categories", "GET /api/v2/recipes/search", "GET /api/v2/recipes/short-names",
     "GET /api/v2/recipes/{recipe_code}/facts",
     "GET /health",
 }

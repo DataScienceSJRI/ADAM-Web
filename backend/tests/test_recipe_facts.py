@@ -43,7 +43,7 @@ def _client(monkeypatch):
 
 def test_figures_for_one_portion():
     assert v2_app.get_recipe_nutrition("R1", _user_id="u") == {
-        "recipe_code": "R1", "energy_kcal": 100.0, "protein_g": 7.0,
+        "recipe_code": "R1", "short_name": None, "energy_kcal": 100.0, "protein_g": 7.0,
         "carbs_g": 12.0, "fat_g": 0.0, "gl": 4.2,
     }
 
