@@ -88,7 +88,7 @@ def update_profile(body: UserProfileUpdateRequest, user_id: str = Depends(get_cu
         "Height": int(body.height) if body.height else None,
         "Hba1c": body.hba1c or None,
         "Activity_levels": _text(body.activity_level),
-        "profile_url": body.profile_url,
+        # profile_url is accepted and ignored: the table has no column for it
     }
     basic_update = {k: v for k, v in basic_fields.items() if v is not None}
 

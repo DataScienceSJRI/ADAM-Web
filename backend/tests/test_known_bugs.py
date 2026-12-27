@@ -166,7 +166,6 @@ def test_a_real_eating_out_quantity_is_accepted(quantity):
     assert request.quantities == [quantity]
 
 
-@known("B5: the profile table has no profile_url column")
 def test_saving_a_profile_picture_address_does_not_crash(use):
     use(FakeDB(
         {"BE_Basic_Details": [{"user_id": "u"}]},
