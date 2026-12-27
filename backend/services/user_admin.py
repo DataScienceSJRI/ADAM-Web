@@ -27,6 +27,7 @@ _USER_ID_COLUMN_TABLES = [
     "DeviceTokens",
     "WH_Users",
     "ParticipantStatus",
+    "ImageFeedback",
 ]
 
 # These two use "UID" instead of "user_id" for historical reasons.

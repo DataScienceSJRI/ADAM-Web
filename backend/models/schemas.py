@@ -1,6 +1,7 @@
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Annotated, Literal, Optional, List
+from uuid import UUID
 
 
 class GeneratePlanRequest(BaseModel):
@@ -584,3 +585,45 @@ class WeightLogItem(BaseModel):
     date: Optional[str] = None
 
     model_config = {"extra": "allow"}
+
+
+ImageIssue = Literal[
+    "wrong_dish", "wrong_items", "wrong_serving", "wrong_amount", "colour_texture",
+    "looks_artificial", "unclear", "unappetising", "other",
+]
+
+
+def _storable(value: Optional[str]) -> Optional[str]:
+    """Without the characters the database cannot hold; blank is null."""
+    if value is None:
+        return None
+    return value.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8").strip() or None
+
+
+class ImageFeedbackRequest(BaseModel):
+    client_feedback_id: UUID
+    picture_kind: Literal["dish", "category"]
+    code: str = Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")
+    rating: int = Field(ge=1, le=5)
+    issues: List[ImageIssue] = []
+    note: Optional[str] = Field(None, max_length=200)
+    variant: Literal["small", "large"]
+    image_version: int = Field(ge=0, le=2**31 - 1)
+    image_sha256: Optional[str] = Field(None, pattern=r"^[0-9A-Fa-f]{64}$")
+    shown_px: Optional[int] = Field(None, ge=0, le=100_000)
+    app_version: Optional[str] = Field(None, max_length=64)
+
+    @field_validator("issues")
+    @classmethod
+    def _each_issue_once(cls, value):
+        return list(dict.fromkeys(value))
+
+    @field_validator("note", "app_version")
+    @classmethod
+    def _text(cls, value):
+        return _storable(value)
+
+    @field_validator("image_sha256")
+    @classmethod
+    def _lower_hash(cls, value):
+        return value.lower() if value else value

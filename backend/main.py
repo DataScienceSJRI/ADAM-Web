@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from routers import auth, profile, plan, daily, reaction, recall, activity, recipes, notifications, kpi, users, feedback, weight, preferences, whatsapp_router, status_dashboard, outside_food, low_cal_options, v2_app, v2_reading
+from routers import auth, profile, plan, daily, reaction, recall, activity, recipes, notifications, kpi, users, feedback, weight, preferences, whatsapp_router, status_dashboard, outside_food, low_cal_options, v2_app, v2_reading, image_feedback
 from services import recipe_search
 from services.food_rules import FilterError
 
@@ -217,6 +217,7 @@ V2 = "/api/v2"
 
 app.include_router(v2_app.router,        prefix=V2)
 app.include_router(v2_reading.router,    prefix=V2)
+app.include_router(image_feedback.router, prefix=V2)
 
 
 @app.get("/health")
