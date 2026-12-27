@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import datetime, timezone, timedelta
 
 from core.supabase import get_supabase
@@ -29,11 +30,22 @@ _SLOT_LABELS = {
 
 
 def time_to_minutes(time_str: str, default: tuple[int, int]) -> int:
+    """Minutes after midnight of a saved meal time; `default` is the usual time for that meal.
+
+    The database returns a full timestamp ("1970-01-01T06:00:00+00:00") whose
+    clock part is the time the person chose. Some lunch and dinner times were
+    entered on a 12-hour clock ("08:00" for 8 PM), so a morning time is moved
+    12 hours later when that is nearer the usual time."""
+    usual = default[0] * 60 + default[1]
     try:
-        parts = time_str.split(":")
-        return int(parts[0]) * 60 + int(parts[1])
+        parts = re.split(r"[T ]", time_str.strip())[-1].split(":")
+        minutes = int(parts[0]) * 60 + int(parts[1])
     except Exception:
-        return default[0] * 60 + default[1]
+        return usual
+    later = minutes + 12 * 60
+    if minutes < 12 * 60 and abs(later - usual) < abs(minutes - usual):
+        return later
+    return minutes
 
 
 def send_meal_reminders(window_minutes: int = 7) -> dict[str, int]:

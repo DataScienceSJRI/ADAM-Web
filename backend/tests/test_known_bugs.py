@@ -119,7 +119,7 @@ def test_a_disliked_dish_is_not_offered_again(use, dislike):
 @pytest.mark.parametrize("stored", [
     "06:00:00",
     # What the database actually returns for this column
-    pytest.param("1970-01-01T06:00:00+00:00", marks=known("M1: the chosen time is ignored")),
+    "1970-01-01T06:00:00+00:00",
 ])
 def test_a_reminder_goes_out_at_the_chosen_time(use, monkeypatch, stored):
     use(FakeDB({
@@ -136,6 +136,18 @@ def test_a_reminder_goes_out_at_the_chosen_time(use, monkeypatch, stored):
     with patch.object(reminders, "send_bulk_push", return_value=1) as push:
         reminders.send_meal_reminders()
     assert [c.kwargs["data"]["meal_slot"] for c in push.call_args_list] == ["breakfast"]
+
+
+@pytest.mark.parametrize("saved,usual,meant", [
+    ("1970-01-01T08:00:00+00:00", (19, 30), 20 * 60),      # dinner entered on a 12-hour clock
+    ("1970-01-01T01:00:00+00:00", (13, 0), 13 * 60),       # lunch entered on a 12-hour clock
+    ("1970-01-01T21:00:00", (19, 30), 21 * 60),
+    ("1970-01-01T11:00:00+00:00", (8, 30), 11 * 60),       # a late breakfast stays in the morning
+    ("1970-01-01T12:00:00+00:00", (13, 0), 12 * 60),
+    ("not a time", (13, 0), 13 * 60),
+])
+def test_a_saved_meal_time_is_read_as_the_time_meant(saved, usual, meant):
+    assert reminders.time_to_minutes(saved, usual) == meant
 
 
 # -- input -------------------------------------------------------------------
