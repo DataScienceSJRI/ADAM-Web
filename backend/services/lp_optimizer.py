@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import tempfile
 import time
 import uuid
@@ -903,10 +904,13 @@ def run_lp(
     boiled_egg_daily_hard = bool((profile or {}).get("_boiled_egg_daily_hard"))
     boiled_egg_ids: set = set()
     if boiled_egg_daily_hard and "Recipe_Name" in candidates.columns:
+        # The catalogue tells same-named recipes apart as "Boiled egg (variant 1)"
         boiled_egg_ids = set(
             int(i) for i in candidates.index
-            if str(candidates.loc[i, "Recipe_Name"]).strip().lower() == "boiled egg"
+            if re.sub(r"\s*\(variant \d+\)$", "", str(candidates.loc[i, "Recipe_Name"]).strip().lower()) == "boiled egg"
         )
+        if not boiled_egg_ids:
+            logger.warning("Daily boiled egg is set, but no boiled egg recipe is among the candidates")
 
     # Diet-recall dominant-pattern exemption: the EXACT recipe confirmed as a
     # strongly repeated real eating pattern (ds["dietrecall_dominant_bonus"],

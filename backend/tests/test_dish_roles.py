@@ -145,7 +145,7 @@ def test_each_accommodation_reaches_the_optimiser(use_db, tmp_path, monkeypatch,
         assert wanted.items() <= attempt.items()
 
 
-def egg_breakfast():
+def egg_breakfast(boiled_name="Boiled egg"):
     """Seven breakfast staples, each with a chutney or an egg beside it. The
     chutney is lighter, so only an accommodation puts egg on every day."""
     meals = [d for d in menu_of_dishes() if d["Meal_Time"] != "Breakfast"]
@@ -155,15 +155,15 @@ def egg_breakfast():
                       "Recipe_Category": f"A1{letter}"})
         for code, sub, name, egg, gl in ((f"CHUTNEY{n}", "F1A", f"Chutney {n}", 0, 2.0),
                                          (f"EGG{n}", "G2T", f"Egg dish {n}", 1, 6.0),
-                                         ("BOILED", "G2T", "Boiled egg", 1, 7.0)):
+                                         ("BOILED", "G2T", boiled_name, 1, 7.0)):
             meals.append({**dish(code, "Breakfast", kind="Main 2", slot=group, gl=gl, kcal=250.0),
                           "Recipe_Category": sub, "Recipe_Name": name,
                           "Vegetarian": 1 - egg, "Ovo-vegetarian": egg})
     return realistic(meals)
 
 
-def egg_days(**flags):
-    menu = solve(egg_breakfast(), extra_profile={"non_veg_types": ["Egg"], **flags})
+def egg_days(boiled_name="Boiled egg", **flags):
+    menu = solve(egg_breakfast(boiled_name), extra_profile={"non_veg_types": ["Egg"], **flags})
     return menu[menu["Recipe_Code"].str.startswith("EGG") | (menu["Recipe_Code"] == "BOILED")]
 
 
@@ -176,6 +176,13 @@ def test_an_egg_accommodation_still_puts_egg_on_every_day(flag):
     assert set(egg_days(**{flag: True})["Day"]) == set(range(1, 8))
 
 
-def test_a_boiled_egg_accommodation_still_serves_that_dish_every_day():
-    served = egg_days(_boiled_egg_daily_hard=True)
+@pytest.mark.parametrize("name", ["Boiled egg", "Boiled egg (variant 1)", "Boiled egg (variant 2)"])
+def test_a_boiled_egg_accommodation_still_serves_that_dish_every_day(name):
+    served = egg_days(boiled_name=name, _boiled_egg_daily_hard=True)
     assert set(served.loc[served["Recipe_Code"] == "BOILED", "Day"]) == set(range(1, 8))
+
+
+@pytest.mark.parametrize("name", ["Boiled egg curry", "Egg, boiled (variant 1)"])
+def test_the_boiled_egg_accommodation_is_for_that_dish_only(name):
+    served = egg_days(boiled_name=name, _boiled_egg_daily_hard=True)
+    assert served.loc[served["Recipe_Code"] == "BOILED", "Day"].nunique() < 7
