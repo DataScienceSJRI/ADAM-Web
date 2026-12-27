@@ -1,6 +1,6 @@
 from enum import Enum
-from pydantic import BaseModel
-from typing import Literal, Optional, List
+from pydantic import BaseModel, Field
+from typing import Annotated, Literal, Optional, List
 
 
 class GeneratePlanRequest(BaseModel):
@@ -191,16 +191,21 @@ class OutsideFoodDish(BaseModel):
     unit: str = "serving"
 
 
+# Counted in the dish's own pieces or servings. Some normal portions are already
+# 25 pieces, so the ceiling only stops nonsense.
+EatenQuantity = Annotated[float, Field(gt=0, le=100)]
+
+
 class OutsideFoodSwapRequest(BaseModel):
     date: str
     meal_slot: MealSlot
     recipe_code: Optional[str] = None  # back-compat: single-dish swap
-    quantity: Optional[float] = None  # back-compat: single-dish swap
+    quantity: Optional[EatenQuantity] = None  # back-compat: single-dish swap
     # Whole-meal swap: every dish eaten as part of this one outside-food meal (e.g.
     # naan + paneer curry). All of them together count as ONE change against the
     # weekly limit -- use this instead of recipe_code/quantity for multi-dish meals.
     recipe_codes: Optional[List[str]] = None
-    quantities: Optional[List[float]] = None
+    quantities: Optional[List[EatenQuantity]] = None
     original_recipe_codes: Optional[List[str]] = None  # optional partial replacement; otherwise replace planned dishes, retaining outside dishes
 
     model_config = {"json_schema_extra": {"example": {"date": "2026-05-22", "meal_slot": "lunch", "recipe_codes": ["A001745", "A001746"], "quantities": [1.0, 1.0]}}}

@@ -152,13 +152,18 @@ def test_a_saved_meal_time_is_read_as_the_time_meant(saved, usual, meant):
 
 # -- input -------------------------------------------------------------------
 
-@pytest.mark.parametrize("quantity", [
-    pytest.param(q, marks=known("J1: eating-out quantities are not checked", raises=pytest.fail.Exception))
-    for q in (-1.0, 0.0, 100000.0)
-])
+@pytest.mark.parametrize("quantity", [-1.0, 0.0, 100000.0])
 def test_an_impossible_eating_out_quantity_is_refused(quantity):
     with pytest.raises(ValidationError):
         OutsideFoodSwapRequest(date="2026-12-28", meal_slot="lunch", recipe_codes=["X"], quantities=[quantity])
+    with pytest.raises(ValidationError):
+        OutsideFoodSwapRequest(date="2026-12-28", meal_slot="lunch", recipe_code="X", quantity=quantity)
+
+
+@pytest.mark.parametrize("quantity", [0.5, 1.0, 25.0])
+def test_a_real_eating_out_quantity_is_accepted(quantity):
+    request = OutsideFoodSwapRequest(date="2026-12-28", meal_slot="lunch", recipe_codes=["X"], quantities=[quantity])
+    assert request.quantities == [quantity]
 
 
 @known("B5: the profile table has no profile_url column")
