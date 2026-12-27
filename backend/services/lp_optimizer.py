@@ -28,6 +28,31 @@ from services import plan_log
 logger = logging.getLogger("backend.services.lp_optimizer")
 
 
+def _require_chosen_mains(meal_choices: Optional[pd.DataFrame], ds: Optional[Dict]) -> None:
+    """Stop if a meal the person chose a main dish for has no main left to serve.
+
+    The solver only fills the slots it has candidates for, so without this the
+    week comes out "Optimal" with that meal missing.
+    """
+    chosen = (ds or {}).get("preferences")
+    if chosen is None or not {"meal_time", "dish_type"} <= set(chosen.columns):
+        return
+
+    def mains(table: pd.DataFrame, meal_col: str, type_col: str) -> set:
+        is_main = table[type_col].astype(str).str.strip().str.title() == "Main"
+        return set(table.loc[is_main, meal_col].astype(str).str.strip().str.title())
+
+    wanted = mains(chosen, "meal_time", "dish_type")
+    left = set() if meal_choices is None or meal_choices.empty else mains(meal_choices, "Meal_Time", "Dish_Type")
+    missing = [m.lower() for m in ("Breakfast", "Lunch", "Dinner") if m in wanted - left]
+    if missing:
+        meals = " and ".join(missing)
+        raise ValueError(
+            f"No main dish is left for {meals} after diet, allergies and dislikes, "
+            f"so no plan was built. Choose more {meals} dishes."
+        )
+
+
 def run_lp(
     self, 
     meal_choices: pd.DataFrame,
@@ -69,6 +94,8 @@ def run_lp(
         )
     except Exception as exc:
         return pd.DataFrame(), {"status": "missing_pulp", "error": str(exc)}
+
+    _require_chosen_mains(meal_choices, ds)
 
     if meal_choices is None or (hasattr(meal_choices, "empty") and meal_choices.empty):
         return pd.DataFrame(), {"status": "no_candidates"}

@@ -30,10 +30,13 @@ def menu_of_dishes():
     return mains + snacks
 
 
-def solve(dishes, ingredients=None, extra_profile=None):
+def solve(dishes, ingredients=None, extra_profile=None, preferences=None):
     ear = pd.DataFrame([{"Nutrients_name": "Energy", AGE_GROUP: 2000}])
+    ds = {"ear_100": ear, "tul": pd.DataFrame()}
+    if preferences is not None:
+        ds["preferences"] = pd.DataFrame(preferences, columns=["meal_time", "dish_type"])
     menu, summary, *_ = run_lp(
-        ModelOptimiser("u"), pd.DataFrame(dishes), {"ear_100": ear, "tul": pd.DataFrame()}, AGE_GROUP,
+        ModelOptimiser("u"), pd.DataFrame(dishes), ds, AGE_GROUP,
         n_days=7, time_limit_sec=20, recipe_ing_df=ingredients, ear_100=ear, tul=pd.DataFrame(), profile={**PROFILE, **(extra_profile or {})},
     )
     assert summary["status"] == "Optimal", summary
@@ -54,6 +57,20 @@ def test_every_day_has_the_three_meals_inside_the_limits():
         assert all(gl <= 35.01 for gl in gl_by_meal.values()), (day, gl_by_meal)
         assert sum(gl_by_meal.values()) <= 90.01, (day, gl_by_meal)
     assert menu["Day"].nunique() == 7
+
+
+@pytest.mark.parametrize("meal", MAIN_MEALS)
+def test_a_chosen_meal_with_no_main_left_stops_the_plan(meal):
+    dishes = [d for d in menu_of_dishes() if d["Meal_Time"] != meal]
+    dishes.append(dish("S", meal, kind="Optional", gl=2.0, kcal=100.0))  # a side does not make it a meal
+    with pytest.raises(ValueError, match=f"No main dish is left for {meal.lower()}"):
+        solve(dishes, preferences=[(m, "Main") for m in MAIN_MEALS])
+
+
+def test_a_meal_with_no_main_chosen_is_not_demanded():
+    dishes = [d for d in menu_of_dishes() if d["Meal_Time"] != "Lunch"]
+    menu = solve(dishes, preferences=[("Breakfast", "Main"), ("Dinner", "Main"), ("Lunch", "Side")])
+    assert "Lunch" not in set(menu["Meal_Time"])
 
 
 def test_a_side_is_not_served_without_its_main():
