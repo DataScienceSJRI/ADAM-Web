@@ -260,6 +260,17 @@ export default function RecommendationsPage() {
     });
     await supabase.from("MealReactions").delete().eq("plan_id", activePlanId).eq("recommendation_pkey", pkey).eq("user_id", currentUser.user_id);
     if (next) await supabase.from("MealReactions").insert({ plan_id: activePlanId, recommendation_pkey: pkey, user_id: currentUser.user_id, reaction: next });
+    // The planner does not read MealReactions, so a reaction to a dish on one's
+    // own plan is also saved where it does look. Whole-meal reactions are not:
+    // the planner would then drop every dish in that meal, rice included.
+    const row = rows.find(r => r.Pkey === pkey);
+    if (row?.user_id === currentUser.user_id && row.Food_Name_desc && row.Timings) {
+      await fetch("/api/plan/reaction/card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recommendation_pkey: pkey, recipe_code: row.Food_Name_desc, meal_time: row.Timings, reaction: next }),
+      });
+    }
   }
 
   async function handleComboReaction(date: string, timing: string, myReaction: string | null, reaction: "liked" | "disliked") {

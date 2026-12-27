@@ -106,12 +106,21 @@ def _dislike_from_the_web(db):
 
 @pytest.mark.parametrize("dislike", [
     _dislike_from_the_app,
-    pytest.param(_dislike_from_the_web, marks=known("F8: the card reaction route (unused by any screen) saves a word the filters miss")),
+    _dislike_from_the_web,
 ], ids=["app", "web"])
 def test_a_disliked_dish_is_not_offered_again(use, dislike):
     db = use(FakeDB({"Recommendation": [{"Pkey": 1, "user_id": "u", "Food_Name_desc": "DOSA"}]}))
     dislike(db)
     assert "DOSA" in replacement._fetch_excluded_recipe_codes(db, "u")
+
+
+@pytest.mark.parametrize("chosen,saved", [("liked", "like"), ("disliked", "dislike"), (None, None)])
+def test_a_web_reaction_is_saved_in_the_word_the_app_uses(use, chosen, saved):
+    db = use(FakeDB({"Recommendation": [{"Pkey": 1, "user_id": "u", "Food_Name_desc": "DOSA", "Reaction": "like"}]}))
+    with patch.object(reaction, "_sync_subcategory_preference") as sync:
+        reaction.set_meal_card_reaction("u", 1, "DOSA", "Lunch", chosen)
+    assert db.tables["Recommendation"][0]["Reaction"] == saved
+    sync.assert_called_once_with("u", "DOSA", "Lunch", chosen)
 
 
 # -- reminders ---------------------------------------------------------------

@@ -109,8 +109,12 @@ def set_meal_card_reaction(user_id: str, pkey: int, recipe_code: str, meal_time:
     """Like/dislike a single recipe from the web dashboard's meal card / plan
     table: updates Recommendation.Reaction for display (scoped to this user's
     own row) and syncs the BE_Preference_onboarding signal via
-    _sync_subcategory_preference. reaction=None clears both."""
+    _sync_subcategory_preference. reaction=None clears both.
+
+    The web says "liked"/"disliked". Recommendation.Reaction holds the app's
+    "like"/"dislike", which is what the planner and swaps look for."""
     sb = get_supabase()
-    sb.table("Recommendation").update({"Reaction": reaction}).eq("Pkey", pkey).eq("user_id", user_id).execute()
+    stored = {"liked": ReactionType.LIKE.value, "disliked": ReactionType.DISLIKE.value}.get(reaction, reaction)
+    sb.table("Recommendation").update({"Reaction": stored}).eq("Pkey", pkey).eq("user_id", user_id).execute()
     _sync_subcategory_preference(user_id, recipe_code, meal_time, reaction)
 
