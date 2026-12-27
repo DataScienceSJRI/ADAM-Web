@@ -2,6 +2,7 @@
 
 from typing import Optional
 from core.supabase import get_supabase
+from services.food_rules import DIET_WORDS, diet_type_for
 
 
 # Maps (gender_prefix, activity_level) → BaseEar/BaseTul column name
@@ -55,17 +56,12 @@ def build_profile(user_id: str, onboarding_id: str | None = None) -> Optional[di
     pref_details_resp = pref_query.order("created_at", desc=True).limit(1).execute()
     pref_row = pref_details_resp.data[0] if pref_details_resp.data else {}
 
-    _diet_type_map = {
-        "veg":         "veg",
-        "non veg":     "non-veg",
-        "vegan":       "vegan",
-        "eggatarian":  "egg",
-        "ovo veg":      "ovo-veg"
-    }
-
-    # Prefer dietary_type (new field); fall back to diet_restrictions for old rows
-    raw_diet = (pref_row.get("dietary_type") or "").strip().lower()
-    diet_type = _diet_type_map.get(raw_diet)
+    # Prefer dietary_type (new field); fall back to diet_restrictions for old
+    # rows, which also holds words that are not diets ("gluten free").
+    diet_type = diet_type_for(pref_row.get("dietary_type"))
+    if diet_type is None:
+        older = diet_type_for(pref_row.get("diet_restrictions"))
+        diet_type = older if older in DIET_WORDS.values() else None
 
     breakfast_time = pref_row.get("breakfast_time")
     lunch_time     = pref_row.get("lunch_time")

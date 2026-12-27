@@ -22,6 +22,28 @@ class FilterError(RuntimeError):
     """
 
 
+# -- diet words ---------------------------------------------------------------
+
+# Everything the app, the web and older rows are known to save, and the word the
+# planner uses for it.
+DIET_WORDS = {
+    "veg": "veg", "vegetarian": "veg",
+    "non veg": "non-veg", "non-veg": "non-veg", "nonveg": "non-veg", "non vegetarian": "non-veg",
+    "vegan": "vegan",
+    "egg": "egg", "eggtarian": "egg", "eggatarian": "egg", "eggetarian": "egg",
+    "ovo veg": "ovo-veg", "ovo-veg": "ovo-veg", "ovo vegetarian": "ovo-veg",
+}
+
+
+def diet_type_for(word) -> str | None:
+    """None for no answer. A word nobody knows comes back as it is, so the
+    filters can refuse it rather than treat it as "eats anything"."""
+    cleaned = " ".join(str(word or "").split()).lower()
+    if not cleaned:
+        return None
+    return DIET_WORDS.get(cleaned, cleaned)
+
+
 # -- food families -------------------------------------------------------------
 
 

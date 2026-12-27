@@ -41,7 +41,7 @@ def use(monkeypatch):
 @pytest.mark.parametrize("chosen,expected", [
     # What the app offers (lib/core/copy/copy.dart, prefsDietTypes)
     ("Veg", "veg"), ("Non Veg", "non-veg"), ("Vegan", "vegan"), ("Ovo Veg", "ovo-veg"),
-    pytest.param("Eggtarian", "egg", marks=known("B1: the app's spelling gives no diet filter")),
+    ("Eggtarian", "egg"),
     # What the web offers
     ("Eggatarian", "egg"), ("Ovo veg", "ovo-veg"),
 ])

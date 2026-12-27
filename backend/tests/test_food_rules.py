@@ -169,6 +169,42 @@ def test_a_stopped_plan_is_reported_and_nothing_is_saved(use_db, tmp_path, monke
     assert not db.tables.get("Recommendation")
 
 
+# -- diet ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("word,expected", [
+    ("Veg", "veg"), ("Vegetarian", "veg"), ("Non Veg", "non-veg"), ("Vegan", "vegan"), ("Eggtarian", "egg"),
+    ("Eggatarian", "egg"), ("Ovo Veg", "ovo-veg"), ("ovo  veg", "ovo-veg"), (" VEG ", "veg"),
+    ("", None), (None, None),
+])
+def test_diet_words(use_db, word, expected):
+    use_db(pantry(diet=word))
+    assert build_profile("u")["diet_type"] == expected
+
+
+@pytest.mark.parametrize("word,older,expected", [
+    (None, "Vegan", "vegan"),            # an old row with the diet in the old column
+    (None, "Diabetic, Gluten Free", None),
+    ("Veg", "Non Veg", "veg"),           # the new column wins
+])
+def test_the_old_diet_column_is_a_fallback(use_db, word, older, expected):
+    use_db(pantry(diet=word, restrictions=older))
+    assert build_profile("u")["diet_type"] == expected
+
+
+MEAT_FISH = {"PRAWN_FRY", "FISH_CURRY", "CHICKEN"}
+
+
+@pytest.mark.parametrize("word,left_out", [
+    ("Veg", MEAT_FISH | {"EGG_CURRY"}),
+    ("Eggtarian", MEAT_FISH),
+])
+def test_each_diet_serves_only_what_it_allows(use_db, word, left_out):
+    db = pantry(diet=word)
+    assert ALL - served(db, use_db) == left_out
+    allowed = replacement._fetch_diet_allowed_codes(db, build_profile("u")["diet_type"])
+    assert ALL - allowed == left_out                                      # swaps agree with plans
+
+
 # -- look-alikes -----------------------------------------------------------------
 
 @pytest.mark.parametrize("family,text,expected", [
